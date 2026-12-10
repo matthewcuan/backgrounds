@@ -70,6 +70,10 @@
   .coat { display: inline-flex; align-items: center; gap: 5px; }
   .coat b { width: 11px; height: 11px; border-radius: 50%; display: inline-block; box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
   .togs .row:first-of-type { margin-top: 4px; }
+  .treas { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+  .treas span { text-align: center; font-size: 17px; line-height: 30px; border-radius: 8px; background: rgba(255,255,255,.06); position: relative; }
+  .treas span.no { filter: grayscale(1) brightness(.35); opacity: .5; }
+  .treas span i { position: absolute; right: 2px; bottom: -1px; font: 600 9px/1 "Segoe UI", sans-serif; font-style: normal; opacity: .75; }
   .hearts { color: #ffb3c1; letter-spacing: 1px; font-size: 13px; }
   .stats { font-size: 11px; opacity: .7; margin-top: 3px; line-height: 1.5; }
   .linkish { font-size: 11px; opacity: .75; text-decoration: underline; cursor: pointer; margin-top: 8px; display: inline-block; }
@@ -108,6 +112,7 @@
   <div class="mhead"><input id="pname" maxlength="16" spellcheck="false" title="Rename her"><span class="time" id="mtime"></span><span class="mx" id="menuX" title="Close (Esc)">×</span></div>
   <div class="label">Play</div>
   <div class="btns" id="btns"></div>
+  <div class="trow" style="margin-top:8px"><span class="rs" style="flex:none">Toy</span><div class="chips" id="toys"></div></div>
   <div class="sec"><div class="label">Weather</div><div class="chips" id="wchips"></div><div class="rs" id="wSub" style="margin-top:7px"></div></div>
   <div class="sec"><div class="label">Time of day</div>
     <div class="trow"><input type="range" id="tslider" min="0" max="23.99" step="0.05"><span class="chip" id="tlive">Live</span><span class="chip" id="tfast">Fast</span></div>
@@ -124,8 +129,9 @@
     <div class="row" id="rowLaser"><div><div class="rt">Laser pointer</div><div class="rs">She chases a red dot instead of the cursor · <kbd>L</kbd></div></div><div class="switch" id="swLaser"></div></div>
     <div class="row" id="rowSurprise"><div><div class="rt">Surprises</div><div class="rs">Butterflies, visiting friends, zoomies, shooting stars</div></div><div class="switch" id="swSurprise"></div></div>
   </div>
+  <div class="sec"><div class="label">Treasures <span id="tcount" style="letter-spacing:0"></span></div><div class="treas" id="treas"></div></div>
   <div class="sec"><div class="label">Friendship</div><div class="hearts" id="fhearts"></div><div class="stats" id="fstats"></div>
-    <span class="linkish" id="openHelp">Tricks &amp; shortcuts</span></div>
+    <span class="linkish" id="openHelp">Tricks &amp; shortcuts</span> &nbsp; <span class="linkish" id="resetAll">Reset progress</span></div>
 </div>
 <div id="toasts"></div>
 <div id="flash"></div>
@@ -139,7 +145,10 @@
     <tr><td>Click the night sky</td><td>Send a shooting star and make a wish</td></tr>
     <tr><td><kbd>B</kbd></td><td>Throw the ball</td></tr>
     <tr><td><kbd>T</kbd></td><td>Drop a treat</td></tr>
+    <tr><td><kbd>O</kbd></td><td>Blow bubbles for her to pop (click one to pop it yourself)</td></tr>
     <tr><td><kbd>Z</kbd></td><td>Zoomies</td></tr>
+    <tr><td><kbd>C</kbd></td><td>Chase her tail</td></tr>
+    <tr><td><kbd>D</kbd></td><td>Dig for treasure (outdoors)</td></tr>
     <tr><td><kbd>F</kbd></td><td>Invite a friend over</td></tr>
     <tr><td><kbd>Y</kbd></td><td>Let a butterfly out</td></tr>
     <tr><td><kbd>S</kbd></td><td>Speak</td></tr>
@@ -153,7 +162,7 @@
     <tr><td><kbd>M</kbd></td><td>Open / close the menu (or hover the top-right corner)</td></tr>
     <tr><td><kbd>H</kbd> or <kbd>?</kbd></td><td>This help</td></tr>
   </table>
-  <div class="rs" style="margin-top:10px">If you leave her alone for a while she curls up for a nap. Move the mouse to wake her.</div>
+  <div class="rs" style="margin-top:10px">Pick a toy in the menu: ball, frisbee (she can catch it in the air), stick or squeaky duck. When a thought bubble pops up, she’s telling you what she’d like. If you leave her alone for a while she curls up for a nap; move the mouse to wake her.</div>
 </div>
 <script>
 // Cavapoo: an original sketch-style puppy follows the mouse through cozy scenes whose
@@ -290,9 +299,32 @@ function sky(g, w, h, T, hz) {
   }
   if (T.moon) {
     const m = T.moon, x = m.x * w, y = m.y * h + off;
-    glow(g, x, y, h * 0.25, `rgba(220,225,255,${0.22 * m.a})`);
-    dot(g, x, y, h * 0.035, `rgba(241,236,218,${m.a})`);
+    glow(g, x, y, h * 0.25, `rgba(220,225,255,${0.22 * m.a * (0.35 + 0.65 * moonLit())})`);
+    drawMoon(g, x, y, h * 0.035, m.a);
   }
+}
+// The moon shows its real phase. 0 = new, .5 = full.
+function moonPhase(d = new Date()) {
+  const p = params.get('moon'); if (p !== null && !isNaN(parseFloat(p))) return ((parseFloat(p) % 1) + 1) % 1;
+  return (((d.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 / 29.530588853) % 1 + 1) % 1;
+}
+const moonLit = () => (1 - Math.cos(moonPhase() * TAU)) / 2;
+function moonName(ph = moonPhase()) {
+  const cuts = [[.034, 'New moon'], [.216, 'Waxing crescent'], [.284, 'First quarter'], [.466, 'Waxing gibbous'], [.534, 'Full moon'],
+                [.716, 'Waning gibbous'], [.784, 'Last quarter'], [.966, 'Waning crescent'], [1.01, 'New moon']];
+  return cuts.find(c => ph < c[0])[1];
+}
+function drawMoon(g, x, y, r, a) {
+  const S = 12, k = Math.ceil(r * 2 + 4), c = mk(k * S, k * S), m = c.getContext('2d'), R = r * S, cx = k * S / 2, ph = moonPhase();   // drawn large, then scaled down
+  m.fillStyle = 'rgba(241,236,218,1)'; m.beginPath(); m.arc(cx, cx, R, 0, TAU); m.fill();
+  // the shadow: an ellipse whose width follows the phase sweeps across the disc
+  const lit = (1 - Math.cos(ph * TAU)) / 2, waxing = ph < .5;
+  m.globalCompositeOperation = 'destination-out'; m.fillStyle = 'rgba(0,0,0,0.86)';
+  m.beginPath();
+  if (lit < .5) { m.arc(cx, cx, R + .5, Math.PI / 2, -Math.PI / 2, !waxing); m.ellipse(cx, cx, R * (1 - 2 * lit) + .5, R + .5, 0, -Math.PI / 2, Math.PI / 2, !waxing); }
+  else { m.arc(cx, cx, R + .5, Math.PI / 2, -Math.PI / 2, !waxing); m.ellipse(cx, cx, R * (2 * lit - 1), R + .5, 0, -Math.PI / 2, Math.PI / 2, waxing); }
+  m.fill();
+  g.save(); g.globalAlpha = a; g.drawImage(c, x - k / 2, y - k / 2, k, k); g.restore();
 }
 function grass(g, w, h, y0, c1, c2) {
   const gr = g.createLinearGradient(0, y0, 0, h); gr.addColorStop(0, c1); gr.addColorStop(1, c2);
@@ -1274,7 +1306,8 @@ const pup = { x: 0, y: 0, vx: 0, vy: 0, face: 1, faceS: 1, phase: 0, wag: 0, til
               petT: 0, calm: 0, wagAmp: 1, time: 0,
               mode: 'follow', bellyIn: params.has('belly') ? parseFloat(params.get('belly')) : 240 + Math.random() * 240,
               rubs: 0, rubsNeed: 1, rubT: 0, stayT: 0,
-              task: null, held: null, chompT: 0, shakeT: 0, barkT: 0, bark: '', pant: 0, nextShake: 20, step: 0, wakeMove: 0 };
+              task: null, held: null, chompT: 0, shakeT: 0, barkT: 0, bark: '', pant: 0, nextShake: 20, step: 0, wakeMove: 0,
+              digT: 0, dizzyT: 0, yawnT: 0, want: null };
 
 addEventListener('resize', resize);
 
@@ -1604,8 +1637,19 @@ function drawFront(a) {              // sitting, looking at you
   part(30, -66 - lift, 10.5, 21, P.patch, 6, .1, 14, -0.14 - a.perk * 0.1 - relax);
   shade(28.5, -62 - lift, 5, 13, P.patchShade, 4, .1, 15, -0.14 - a.perk * 0.1 - relax);
   furStrokes([[-8, -88, 7, 3.7, 4.9], [8, -90, 7, 4.4, 5.7]]);
-  if (petting || a.chomp > 0) { happyEye(-13, -72); happyEye(13, -72); }
+  if (petting || a.chomp > 0 || a.yawn > 0) { happyEye(-13, -72); happyEye(13, -72); }
+  else if (a.dizzy > 0) for (const ex of [-13, 13]) {                    // swirly eyes
+    ctx.strokeStyle = P.line; ctx.lineWidth = 1.8; ctx.beginPath();
+    for (let i = 0; i <= 24; i++) { const an = i / 24 * TAU * 1.6 + a.dizzy * 9, r = i / 24 * 4.2; i ? ctx.lineTo(ex + Math.cos(an) * r, -72 + Math.sin(an) * r) : ctx.moveTo(ex, -72); }
+    ctx.stroke();
+  }
   else { eye(-13, -72, 2.9, a.blink); eye(13, -72, 2.9, a.blink); }
+  if (a.yawn > 0) {                                                      // a big sleepy yawn
+    const o = Math.sin(Math.PI * clamp(a.yawn, 0, 1));
+    ctx.fillStyle = oc('#6b3b3b'); ctx.strokeStyle = P.line; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(0, -53, 5 + o * 2.5, 2 + o * 8, 0, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = oc('#e98a8f'); ctx.beginPath(); ctx.ellipse(0, -49 + o * 4, 3.5 + o, 2 + o * 2, 0, 0, TAU); ctx.fill();
+  }
   nose(0, -63, 4.8, 3.5);
   if (a.pant) {                                                          // tongue out after running about
     ctx.fillStyle = oc('#e98a8f'); ctx.beginPath(); ctx.ellipse(1, -54 + a.pant * 1.5, 4.2, 5.5 + a.pant * 1.2, 0, 0, TAU); ctx.fill();
@@ -1615,6 +1659,10 @@ function drawFront(a) {              // sitting, looking at you
   if (a.hat) drawHat(a.hat, 2, -98, 0.18, 1);
   ctx.restore();
   const hatUp = a.hat ? HAT_LIFT[a.hat] : 0;
+  if (a.dizzy > 0) {                                                     // little stars going round her head
+    ctx.fillStyle = oc('#f2c14e');
+    for (let i = 0; i < 3; i++) { const an = a.dizzy * 6 + i * TAU / 3; sparkle(Math.cos(an) * 30, -112 - hatUp * .8 + Math.sin(an) * 7, 5); }
+  }
   if (petting && pat < 0.5)
     patMarks([[-24, -112 - hatUp, -0.5], [0, -120 - hatUp * 1.25, 0], [24, -112 - hatUp, 0.5]], [[-36, -96, 3], [35, -98, 2.4]]);
 }
@@ -1671,7 +1719,7 @@ function drawSleep(a) {              // curled up for a nap, chin on her paws
 
 function drawPuppy(p) {
   const saved = P; if (p.pal) P = p.pal;                                  // visiting friends have their own coat
-  const run = clamp(p.speed / 260, 0, 1), belly = p.pose === 'belly', sleep = p.pose === 'sleep';
+  const run = p.digT > 0 ? 0.9 : clamp(p.speed / 260, 0, 1), belly = p.pose === 'belly', sleep = p.pose === 'sleep';
   const hat = p.outfit === false ? null : hol && hol.hat, neck = p.outfit === false ? null : hol && hol.neck;
   ctx.save(); ctx.translate(p.x, p.y);
   ctx.save(); ctx.scale(belly || sleep ? 1.25 : 1, 0.2);                 // soft shadow
@@ -1689,6 +1737,7 @@ function drawPuppy(p) {
     ctx.translate(0, -50); ctx.rotate(Math.sin(p.time * 38) * 0.12 * k); ctx.translate(0, 50);
   }
   const blink = p.blink > 0;
+  if (p.digT > 0) { ctx.translate(30, 0); ctx.rotate(0.2); ctx.translate(-30, 0); }   // nose down, digging
   if (p.pose === 'side')
     drawSide({ sw: Math.sin(p.phase) * 0.5 * run, bob: -Math.abs(Math.sin(p.phase)) * 3.5 * run, wag: p.wag, earFlop: Math.sin(p.phase * 2) * 0.15 * run, blink, hat, neck, held: p.held });
   else if (belly) {
@@ -1698,7 +1747,8 @@ function drawPuppy(p) {
   } else if (sleep) drawSleep({ t: p.time, hat });
   else
     drawFront({ wag: p.wag, wagAmp: p.wagAmp, tilt: p.tilt, perk: p.perk, blink, pet: p.petT > 0 ? 1 - p.petT / PET_TIME : -1, hat, neck,
-                chomp: p.chompT > 0 ? 1 - p.chompT / CHOMP_TIME : 0, pant: p.pant > 0.05 ? p.pant * (0.6 + 0.4 * Math.sin(p.time * 14)) : 0, held: p.held });
+                chomp: p.chompT > 0 ? 1 - p.chompT / CHOMP_TIME : 0, pant: !p.held && !(p.yawnT > 0) && p.pant > 0.05 ? p.pant * (0.6 + 0.4 * Math.sin(p.time * 14)) : 0, held: p.held,
+                yawn: p.yawnT > 0 ? 1 - p.yawnT / YAWN_TIME : 0, dizzy: p.dizzyT > 0 ? p.dizzyT : 0 });
   ctx.restore();
   P = saved;
 }
@@ -1730,6 +1780,7 @@ canvas.addEventListener('pointerdown', e => {
   if (f && Math.hypot(x - f.x, y - (f.y - 60 * f.s)) < 70 * f.s && f.petT <= 0 && (f.state === 'greet' || f.state === 'rest')) {
     f.petT = PET_TIME; hearts(f.x, f.y - 125 * f.s, 2, f.s / 1.9 * 1.4); return;
   }
+  for (const b of bubbles) if (Math.hypot(x - b.x, y - (b.gy - b.z)) < Math.max(b.r * 1.3, 14)) { popBubble(b, false); lastDown.t = 0; return; }
   if (dbl) { if (friend) toast(withFriend(), 1700); else throwBall(x, y); return; }
   if (ball.state === 'rest' || ball.state === 'roll') {
     const r = 8.5 * depthS(ball.y);
@@ -1764,16 +1815,19 @@ function update(dt) {
   }
   // left alone long enough, she curls up for a nap
   if (p.mode === 'follow' && !busy && p.petT <= 0 && p.stayT <= 0 && !laser.on && !PARK && p.z <= 0 && p.idle > 3 && p.pose === 'front'
-      && (performance.now() - lastInput) / 1000 > sleepAfter()) fallAsleep();
+      && (performance.now() - lastInput) / 1000 > sleepAfter()) { const bed = bedSpot(); if (bed && Math.hypot(bed.x - p.x, bed.y - p.y) > 10 * p.s) p.task = { kind: 'bed' }; else fallAsleep(); }
   if (p.petT > 0) p.petT -= dt;
   if (p.stayT > 0) p.stayT -= dt;
   if (p.chompT > 0) p.chompT -= dt;
   if (p.shakeT > 0) p.shakeT -= dt;
   if (p.barkT > 0) p.barkT -= dt;
+  if (p.digT > 0) { p.digT -= dt; p.phase += dt * 16; if (Math.random() < dt * 30) puff('dirt', p.x - p.face * 20 * p.s, p.y - 4 * p.s, 1, { a: p.face > 0 ? -2.4 : -0.7, spread: .8, v: 160 * p.s / 1.9, g: 700, life: .6, s: p.s / 1.9 * 1.4 }); }
+  if (p.dizzyT > 0) p.dizzyT -= dt;
+  if (p.yawnT > 0) p.yawnT -= dt;
   p.pant = Math.max(0, p.pant - dt / 7);
 
   // where she's heading: a task (fetch, treat, zoomies…), the laser dot, or the cursor
-  const free = p.mode === 'follow' && !wantsBelly && p.petT <= 0 && p.stayT <= 0 && p.chompT <= 0 && p.shakeT <= 0;
+  const free = p.mode === 'follow' && !wantsBelly && p.petT <= 0 && p.stayT <= 0 && p.chompT <= 0 && p.shakeT <= 0 && !(p.digT > 0);
   let goal = null;
   if (p.task && free) goal = TASKS[p.task.kind](p, p.task, dt);
   if (!goal && !p.task) {
@@ -1801,7 +1855,7 @@ function update(dt) {
   p.faceS += (p.face - p.faceS) * Math.min(1, dt * 10);
 
   p.idle = p.speed < 15 ? p.idle + dt : 0;
-  const want = p.mode === 'belly' ? 'belly' : p.mode === 'sleep' ? 'sleep'
+  const want = p.mode === 'belly' ? 'belly' : p.mode === 'sleep' ? 'sleep' : p.digT > 0 ? 'side'
              : p.petT > 0 || p.stayT > 0 || p.chompT > 0 || p.shakeT > 0 || p.idle > 0.25 ? 'front' : (p.speed > 40 ? 'side' : p.pose === 'belly' || p.pose === 'sleep' ? 'front' : p.pose);
   if (want !== p.pose) { p.pose = want; p.turn = 1; if (want === 'front') p.perk = 1; }
   p.turn = Math.max(0, p.turn - dt * 6);
@@ -1812,12 +1866,19 @@ function update(dt) {
   p.wagAmp += (wagTarget - p.wagAmp) * Math.min(1, dt * 1.5);
   p.wag += dt * (p.pose === 'sleep' ? 0 : p.pose === 'belly' ? (p.rubT > 0 ? 16 : 8) : excited ? 18 : p.pose === 'front' ? 11 : 7);
 
+  // sleepy yawns as nap time gets closer
+  if (p.pose === 'front' && p.calm > 6 && p.yawnT <= 0 && p.mode === 'follow') {
+    const drowsy = clamp((performance.now() - lastInput) / 1000 / sleepAfter(), 0, 1);
+    if (Math.random() < dt * (0.02 + drowsy * 0.15)) p.yawnT = YAWN_TIME;
+  }
+  if (p.dizzyT > 0 && p.pose === 'front') p.tilt = Math.sin(p.time * 5) * 0.14;
   // now and then, a curious head tilt while sitting
-  if (p.pose === 'front' && p.idle > 2.5 && !excited) {
+  if (p.pose === 'front' && p.idle > 2.5 && !excited && !(p.dizzyT > 0)) {
     p.tiltT -= dt;
     if (p.tiltT < 0 && p.tiltP <= 0) { p.tiltP = 1.8; p.tiltDir = Math.random() < .5 ? -1 : 1; p.tiltT = 5 + Math.random() * 5; }
   }
-  if (p.tiltP > 0) { p.tiltP -= dt; p.tilt = p.tiltDir * 0.17 * Math.sin(Math.PI * clamp(1 - p.tiltP / 1.8, 0, 1)); }
+  if (p.dizzyT > 0) {}
+  else if (p.tiltP > 0) { p.tiltP -= dt; p.tilt = p.tiltDir * 0.17 * Math.sin(Math.PI * clamp(1 - p.tiltP / 1.8, 0, 1)); }
   else p.tilt *= Math.max(0, 1 - dt * 6);
   if (p.pose !== 'front' || excited) p.tiltP = 0;
 
@@ -1835,7 +1896,7 @@ function update(dt) {
 // ====================================================================================
 // ---------- sandbox: toys, treats, friends, weather, sound, stats ----------
 // ====================================================================================
-const CHOMP_TIME = 1.3, SHAKE_TIME = 0.9;
+const CHOMP_TIME = 1.3, SHAKE_TIME = 0.9, YAWN_TIME = 1.5;
 const QUIET = params.get('quiet') === '1';
 let lastInput = performance.now();
 const isNight = () => T && T.env.stars > 0.5;
@@ -1863,14 +1924,23 @@ const ACH = [
   ['storm1', '⛈ Brave through a thunderstorm', s => s.storms >= 1],
   ['photo1', '📷 First snapshot', s => s.photos >= 1],
   ['laser1', '🔴 Caught the red dot (sort of)', s => s.pounces >= 1],
+  ['catch1', '🥏 A midair catch!', s => s.catches >= 1],
+  ['bubble10', '🫧 Popped 10 bubbles', s => s.bubbles >= 10],
+  ['dig1', '🕳 First treasure dug up', s => s.digs >= 1],
+  ['digall', '🗺️ Found every treasure', s => s.allTreasure >= 0 && treasureCount() === TREASURES.length],
+  ['spin1', '💫 Chased her tail till she was dizzy', s => s.spins >= 1],
+  ['granted1', '💭 Gave her exactly what she wanted', s => s.granted >= 1],
+  ['rainbow1', '🌈 Saw a rainbow', s => s.rainbows >= 1],
 ];
 const LEVELS = ['Just met', 'Acquaintances', 'Pals', 'Good friends', 'Best friends', 'Soulmates'];
 const LEVEL_AT = [6, 25, 60, 120, 240];
-const friendScore = s => (s.pets || 0) + 2 * (s.rubs || 0) + 2 * (s.fetches || 0) + 2 * (s.treats || 0) + 4 * (s.friends || 0) + (s.wishes || 0) + (s.naps || 0) + (s.zoomies || 0);
+const friendScore = s => (s.pets || 0) + 2 * (s.rubs || 0) + 2 * (s.fetches || 0) + 2 * (s.treats || 0) + 4 * (s.friends || 0) + (s.wishes || 0) + (s.naps || 0) + (s.zoomies || 0)
+                        + (s.bubbles || 0) / 3 + 2 * (s.digs || 0) + 3 * (s.granted || 0) + (s.spins || 0);
 const friendLevel = () => LEVEL_AT.filter(v => friendScore(settings.stats) >= v).length;
 function bump(key, n = 1) {
   const st = settings.stats, before = friendLevel();
   st[key] = (st[key] || 0) + n;
+  grantWant(key);
   for (const [id, text, test] of ACH) if (!settings.ach.includes(id) && test(st)) { settings.ach.push(id); toast(text); sfx('chime'); }
   const after = friendLevel();
   if (after > before) toast(`${'♥'.repeat(after)} You and ${petName()} are now ${LEVELS[after].toLowerCase()}`);
@@ -1998,8 +2068,9 @@ function updateFx(dt) {
 function drawFx(back) {
   for (const f of fx) {
     const a = clamp(f.life / f.max, 0, 1), s = f.s * RK * 0.62;
-    if (back !== (f.k === 'dust' || f.k === 'splash')) continue;
+    if (back !== (f.k === 'dust' || f.k === 'splash' || f.k === 'dirt')) continue;
     if (f.k === 'heart') { ctx.globalAlpha = Math.min(1, a * 1.6); heart(ctx, f.x, f.y, 4 * s, oc('#ef7f95')); }
+    else if (f.k === 'dirt') { ctx.globalAlpha = Math.min(1, a * 2); dot(ctx, f.x, f.y, s * 1.1, oc(scene.id === 'seaside' ? '#c9ab7c' : weather.kind === 'snow' || (scene.id === 'field' && seasonNow() === 'winter') ? '#eef2f7' : '#7a5a3e')); }
     else if (f.k === 'crumb') { ctx.globalAlpha = a; ctx.fillStyle = oc('#c58f55'); ctx.fillRect(f.x - s * .7, f.y - s * .7, s * 1.4, s * 1.4); }
     else if (f.k === 'dust') { ctx.globalAlpha = a * 0.45; dot(ctx, f.x, f.y, s * (3 + (1 - a) * 6), T.env.stars > .5 ? 'rgba(150,160,190,1)' : 'rgba(225,212,190,1)'); }
     else if (f.k === 'drop') { ctx.globalAlpha = a * 0.8; dot(ctx, f.x, f.y, s * 0.9, 'rgba(200,225,250,1)'); }
@@ -2015,16 +2086,20 @@ function drawFx(back) {
 }
 
 // ---- the ball ----
+// One toy at a time: a tennis ball, a frisbee (she can catch it in the air), a stick or a squeaky duck.
+const TOYS = { ball: { name: 'Ball', icon: '🎾', g: 1, bounce: .42 }, frisbee: { name: 'Frisbee', icon: '🥏', g: .3, bounce: 0 },
+               stick: { name: 'Stick', icon: '🪵', g: 1, bounce: .2 }, duck: { name: 'Duck', icon: '🦆', g: 1, bounce: .34 } };
+const toyId = () => TOYS[settings.toy] ? settings.toy : 'ball';
 const ball = { state: 'none', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, inBand: false, tx: 0, ty: 0 };
 const GRAV = () => 2.4 * H;
 function throwBall(tx, ty, from) {
   if (pup.mode === 'sleep') wakeUp();
   if (pup.held === 'ball') pup.held = null;
-  const [y0, y1] = bandY();
+  const [y0, y1] = bandY(), toy = TOYS[toyId()], fr = toyId() === 'frisbee';
   tx = clamp(tx, W * 0.04, W * 0.96); ty = clamp(ty, y0, y1);
-  const sx = from ? from.x : lerp(W / 2, tx, 0.6), sy = from ? from.y : H + 30 * RK, z0 = from ? from.z : 8 * RK;
-  const d = Math.hypot(tx - sx, ty - sy), Tf = 0.55 + 0.6 * d / Math.max(W, H);
-  Object.assign(ball, { state: 'air', x: sx, y: sy, z: z0, vx: (tx - sx) / Tf, vy: (ty - sy) / Tf, vz: (0.5 * GRAV() * Tf * Tf - z0) / Tf, inBand: !!from, tx, ty });
+  const sx = from ? from.x : lerp(W / 2, tx, 0.6), sy = from ? from.y : H + 30 * RK, z0 = from ? from.z : (fr ? 40 : 8) * RK;
+  const d = Math.hypot(tx - sx, ty - sy), Tf = (fr ? 1.1 : 0.55) + (fr ? 0.8 : 0.6) * d / Math.max(W, H), g = GRAV() * toy.g;
+  Object.assign(ball, { state: 'air', x: sx, y: sy, z: z0, vx: (tx - sx) / Tf, vy: (ty - sy) / Tf, vz: (0.5 * g * Tf * Tf - z0) / Tf, inBand: !!from, tx, ty, spin: Math.random() * TAU });
   sfx('whoosh');
   if (pup.mode === 'belly') { pup.mode = 'follow'; pup.vz = 260; }
   if (pup.mode === 'follow') { pup.task = { kind: 'fetch', phase: 'get' }; bark(Math.random() < 0.5 ? 'woof!' : '!'); }
@@ -2036,20 +2111,23 @@ function randomThrow() {
 }
 function updateBall(dt) {
   const b = ball; if (b.state !== 'air' && b.state !== 'roll') return;
-  const [y0, y1] = bandY();
-  b.x += b.vx * dt; b.y += b.vy * dt; b.spin += (b.vx / (8 * RK)) * dt;
+  const [y0, y1] = bandY(), id = toyId(), toy = TOYS[id];
+  b.x += b.vx * dt; b.y += b.vy * dt;
+  b.spin += id === 'frisbee' ? dt * 14 : id === 'stick' ? (b.state === 'air' ? dt * 9 : b.vx / (20 * RK) * dt) : (b.vx / (8 * RK)) * dt;
   if (b.y <= y1) b.inBand = true;
   if (b.inBand) { if (b.y < y0) { b.y = y0; b.vy = Math.abs(b.vy) * .5; } if (b.y > y1) { b.y = y1; b.vy = -Math.abs(b.vy) * .5; } }
   if (b.x < 6) { b.x = 6; b.vx = Math.abs(b.vx) * .6; } if (b.x > W - 6) { b.x = W - 6; b.vx = -Math.abs(b.vx) * .6; }
   if (b.state === 'air') {
-    b.vz -= GRAV() * dt; b.z += b.vz * dt;
+    b.vz -= GRAV() * toy.g * dt; b.z += b.vz * dt;
     if (b.z <= 0 && b.vz < 0) {
       b.z = 0;
-      if (-b.vz > 0.18 * H) { b.vz = -b.vz * 0.42; b.vx *= 0.7; b.vy *= 0.7; sfx('bounce'); if (scene.id === 'seaside' || weather.kind === 'snow') puff('dust', b.x, b.y, 3, { v: 30, spread: 2.5 }); }
-      else { b.vz = 0; b.state = 'roll'; }
+      if (toy.bounce && -b.vz > 0.18 * H) {
+        b.vz = -b.vz * toy.bounce; b.vx *= 0.7; b.vy *= 0.7; sfx(id === 'duck' ? 'squeak' : 'bounce');
+        if (scene.id === 'seaside' || weather.kind === 'snow') puff('dust', b.x, b.y, 3, { v: 30, spread: 2.5 });
+      } else { b.vz = 0; b.state = 'roll'; if (id !== 'ball') { b.vx *= .5; b.vy *= .5; } }
     }
   } else {
-    const f = Math.exp(-dt * 2.6); b.vx *= f; b.vy *= f;
+    const f = Math.exp(-dt * (id === 'ball' ? 2.6 : 6)); b.vx *= f; b.vy *= f;
     if (Math.hypot(b.vx, b.vy) < 6) { b.vx = b.vy = 0; b.state = 'rest'; }
   }
 }
@@ -2065,19 +2143,57 @@ function drawBallAt(x, y, r, spin) {                    // a sketchy tennis ball
   ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
   ctx.restore();
 }
+// the other toys, drawn about the size of the ball (r) at (x, y)
+function drawFrisbee(x, y, r, tilt, wob) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
+  const rx = r * 1.55, ry = r * (0.42 + 0.12 * Math.sin(wob));
+  ctx.fillStyle = oc('#d9574e'); ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = oc('#f3c3a6'); ctx.lineWidth = Math.max(1, r * .14); ctx.beginPath(); ctx.ellipse(0, -ry * .15, rx * .6, ry * .55, 0, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = P.line; ctx.lineWidth = Math.max(1, r * .18); ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, TAU); ctx.stroke();
+  ctx.restore();
+}
+function drawStick(x, y, r, rot) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.strokeStyle = oc('#7d5a3c'); ctx.lineCap = 'round'; ctx.lineWidth = r * .55;
+  ctx.beginPath(); ctx.moveTo(-r * 2.1, r * .15); ctx.quadraticCurveTo(0, -r * .25, r * 2.1, r * .05); ctx.stroke();
+  ctx.lineWidth = r * .32; ctx.beginPath(); ctx.moveTo(r * .6, -r * .05); ctx.lineTo(r * 1.1, -r * .75); ctx.stroke();
+  ctx.strokeStyle = 'rgba(40,25,15,0.35)'; ctx.lineWidth = Math.max(1, r * .1); ctx.beginPath(); ctx.moveTo(-r * 1.6, r * .05); ctx.lineTo(-r * .6, -r * .05); ctx.stroke();
+  ctx.restore();
+}
+function drawDuck(x, y, r, rot) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.strokeStyle = P.line; ctx.lineWidth = Math.max(1, r * .16);
+  ctx.fillStyle = oc('#f4cf4f'); ctx.beginPath(); ctx.ellipse(-r * .15, r * .25, r * 1.1, r * .72, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(r * .55, -r * .45, r * .55, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = oc('#ec8a3c'); ctx.beginPath(); ctx.ellipse(r * 1.15, -r * .35, r * .38, r * .18, .15, 0, TAU); ctx.fill();
+  dot(ctx, r * .68, -r * .58, Math.max(.8, r * .1), P.line);
+  ctx.fillStyle = 'rgba(200,150,30,0.5)'; ctx.beginPath(); ctx.ellipse(-r * .3, r * .15, r * .45, r * .25, -.3, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function drawToy(x, y, r, spin, inAir) {
+  const id = toyId();
+  if (id === 'ball') drawBallAt(x, y, r, spin);
+  else if (id === 'frisbee') drawFrisbee(x, y, r, inAir ? Math.sin(spin * .2) * .15 : 0, inAir ? spin : 1.2);
+  else if (id === 'stick') drawStick(x, y, r, inAir ? spin : Math.sin(spin) * .3);
+  else drawDuck(x, y, r, inAir ? Math.sin(spin) * .5 : 0);
+}
 function drawGroundShadow(x, y, r, z) {
   const a = 0.28 * clamp(1 - z / (H * 0.5), 0.15, 1);
   ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.32); dot(ctx, 0, 0, r * (1 + Math.min(z, 200) / 300), `rgba(20,25,15,${a.toFixed(3)})`); ctx.restore();
 }
 function drawBall() {
-  const b = ball, r = 8.5 * depthS(clampBand(b.y));
-  drawGroundShadow(b.x, b.y, r * 1.1, b.z);
-  drawBallAt(b.x, b.y - r - b.z, r, b.spin);
+  const b = ball, r = 8.5 * depthS(clampBand(b.y)), id = toyId(), lift = id === 'frisbee' || id === 'stick' ? r * .35 : id === 'duck' ? r * .95 : r;
+  drawGroundShadow(b.x, b.y, r * (id === 'ball' ? 1.1 : 1.6), b.z);
+  drawToy(b.x, b.y - lift - b.z, r, b.spin, b.state === 'air');
 }
 // whatever she's carrying, in her own (unscaled) coordinates at her mouth
 function drawHeld(kind, x, y) {
-  if (kind === 'ball') { ctx.save(); ctx.scale(1, 1); drawBallAt(x, y + 4, 9, 0); ctx.restore(); }
-  else if (kind === 'stick') { ctx.save(); ctx.translate(x, y + 2); ctx.rotate(0.08); ctx.fillStyle = oc('#8a6242'); ctx.beginPath(); ctx.roundRect(-30, -3, 60, 6, 3); ctx.fill(); ctx.restore(); }
+  if (kind !== 'ball') return;
+  const id = toyId();
+  if (id === 'ball') drawBallAt(x, y + 4, 9, 0);
+  else if (id === 'frisbee') drawFrisbee(x, y + 4, 10, 0, 1.4);
+  else if (id === 'stick') drawStick(x, y + 3, 11, 0.05);
+  else drawDuck(x, y + 3, 9, 0);
 }
 
 // ---- treats ----
@@ -2104,12 +2220,7 @@ function drawTreat(t) {
   const s = depthS(t.y) * 0.85;
   drawGroundShadow(t.x, t.y, 9 * s, t.z);
   ctx.save(); ctx.translate(t.x, t.y - 5 * s - t.z); ctx.rotate(t.rot); ctx.scale(s, s);
-  ctx.fillStyle = oc('#d9a466'); ctx.strokeStyle = P.line; ctx.lineWidth = 1.8;
-  ctx.beginPath();                                        // a little bone-shaped biscuit
-  ctx.moveTo(-9, -3); ctx.lineTo(9, -3); ctx.arc(11, -3.5, 3.6, Math.PI * .9, Math.PI * 2.4); ctx.arc(11, 3.5, 3.6, Math.PI * 1.6, Math.PI * 3.1);
-  ctx.lineTo(-9, 3); ctx.arc(-11, 3.5, 3.6, Math.PI * -.1, Math.PI * 1.4); ctx.arc(-11, -3.5, 3.6, Math.PI * .6, Math.PI * 2.1); ctx.closePath();
-  ctx.fill(); ctx.stroke();
-  ctx.fillStyle = 'rgba(120,70,30,0.35)'; for (const [x, y] of [[-4, -1], [2, 1], [6, -1]]) dot(ctx, x, y, .9, 'rgba(120,70,30,0.35)');
+  drawBone(ctx, s);
   ctx.restore();
 }
 
@@ -2255,11 +2366,16 @@ const TASKS = {
     const b = ball;
     if (t.phase === 'get') {
       if (b.state === 'none' || b.state === 'held') { endTask(); return null; }
-      const tx = b.state === 'air' && b.vz > 0 ? b.tx : b.x, ty = b.state === 'air' && b.vz > 0 ? b.ty : b.y;
-      if (Math.hypot(b.x - p.x, clampBand(b.y) - p.y) < 26 * p.s && b.z < 22 * p.s && b.state !== 'none') {
+      const air = b.state === 'air', fr = toyId() === 'frisbee', lead = air ? (fr ? 0.55 : 0.3) : 0.15;
+      const tx = air && b.vz > 0 && !fr ? b.tx : b.x + b.vx * lead, ty = air && b.vz > 0 && !fr ? b.ty : clampBand(b.y + b.vy * lead);
+      const flat = Math.hypot(b.x - p.x, clampBand(b.y) - p.y), mouthZ = (p.z + 55) * p.s;
+      if (fr && air && b.inBand && b.vz < 0 && p.z <= 0 && flat < 80 * p.s && b.z > 25 * p.s && b.z < 160 * p.s) p.vz = 520;   // leap for it!
+      const caughtAir = fr && air && p.z > 10 && flat < 40 * p.s && Math.abs(b.z - mouthZ) < 50 * p.s;
+      if (caughtAir || (flat < 26 * p.s && b.z < 22 * p.s)) {
         b.state = 'held'; p.held = 'ball'; t.phase = 'bring'; sfx('squeak');
+        if (caughtAir) { bump('catches'); toast('Midair catch!', 1500); puff('spark', p.x, p.y - 100 * p.s, 6, { v: 80, spread: TAU, life: .7 }); }
       }
-      return { x: tx, y: ty, stop: 2 * p.s, sp: 600 * p.s, k: 5 };
+      return { x: tx, y: ty, stop: 2 * p.s, sp: (fr ? 680 : 600) * p.s, k: 5 };
     }
     const hx = mouse.x ?? W / 2, hy = clampBand(mouse.y ?? H);
     if (Math.hypot(hx - p.x, hy - p.y) < 48 * p.s) {
@@ -2298,6 +2414,45 @@ const TASKS = {
     if (d < 60 * p.s && p.z <= 0 && Math.random() < dt * 2.5) { p.vz = 430; if (b.z < 110 * p.s) { b.flee = 2.5; b.next = 0; } }
     return { x: b.x, y: b.gy, stop: 12 * p.s, sp: 520 * p.s };
   },
+  bubbles(p, t, dt) {
+    const live = bubbles.filter(b => performance.now() / 1000 - b.born > 0.2);
+    if (!bubbles.length) { endTask(); p.stayT = 0.6; return null; }
+    let best = null, bd = Infinity;
+    for (const b of live) { const d = Math.hypot(b.x - p.x, clampBand(b.gy) - p.y) + b.z * .6; if (d < bd) { bd = d; best = b; } }
+    if (!best) return { x: p.x, y: p.y };
+    const flat = Math.hypot(best.x - p.x, clampBand(best.gy) - p.y), head = (p.z + 85) * p.s;
+    if (flat < 55 * p.s && p.z <= 0 && best.z < 230 * p.s && Math.random() < dt * 6) p.vz = 300 + Math.min(best.z / p.s, 200) * 1.6;
+    if (flat < 36 * p.s && Math.abs(best.z - head) < 45 * p.s) popBubble(best, true);
+    return { x: best.x, y: best.gy, stop: 6 * p.s, sp: 520 * p.s, k: 5 };
+  },
+  dig(p, t) {
+    if (t.phase === 'go') {
+      if (Math.hypot(t.x - p.x, t.y - p.y) < 14 * p.s && p.speed < 80) { t.phase = 'dig'; p.digT = 2.2; p.face = Math.random() < .5 ? 1 : -1; return { x: p.x, y: p.y }; }
+      return { x: t.x, y: t.y, stop: 4 * p.s, sp: 380 * p.s };
+    }
+    endTask(); reveal(p.x + p.face * 34 * p.s, p.y + 3 * p.s); p.stayT = 1.5;
+    return null;
+  },
+  spin(p, t, dt) {
+    t.t += dt;
+    if (t.t > 2.6) { endTask(); p.dizzyT = 2; p.stayT = 2; bump('spins'); return null; }
+    const a = t.t * TAU * 1.25 * t.dir, R = 34 * p.s;
+    return { x: t.cx + Math.cos(a) * R, y: t.cy + Math.sin(a) * R * .45, stop: 0, sp: 900 * p.s, k: 14 };
+  },
+  stalk(p, t, dt) {                                      // creeping up on a bird, very slowly
+    const b = t.bird; t.left -= dt;
+    if (!birds.includes(b) || t.left <= 0) { endTask(); return null; }
+    if (b.state === 'flee') { if (!t.barked) { t.barked = true; bark('woof!'); p.vz = 300; t.left = Math.min(t.left, 1.2); } return { x: b.x, y: p.y, stop: 10 * p.s, sp: 500 * p.s }; }
+    return { x: b.x - Math.sign(b.x - p.x) * 40 * p.s, y: b.gy, stop: 6 * p.s, sp: 70 * p.s, k: 3 };
+  },
+  bed(p, t) {
+    const b = bedSpot();
+    if (!b) { endTask(); return null; }
+    if (Math.hypot(b.x - p.x, b.y - p.y) < 8 * p.s && p.speed < 40) {
+      endTask(); p.vx = p.vy = 0; p.y = b.y; p.x = b.x - 12 * p.s * (Math.sign(p.faceS) || 1); fallAsleep(); return null;   // her curl is centred on the cushion
+    }
+    return { x: b.x, y: b.y, stop: 2 * p.s, sp: 220 * p.s };
+  },
   friend(p, t) {
     const f = friend;
     if (!f) { endTask(); return null; }
@@ -2332,7 +2487,7 @@ function rollOver() {
 }
 function hop(who = pup) { if (who.mode === 'sleep') { wakeUp(); return; } if (who.z <= 0 && who.mode !== 'belly') who.vz = 430; }
 function fallAsleep() {
-  const p = pup; p.mode = 'sleep'; p.pose = 'sleep'; p.turn = 1; p.wakeMove = 0; p.zzzT = 0.5; bump('naps');
+  const p = pup; p.mode = 'sleep'; p.pose = 'sleep'; p.turn = 1; p.wakeMove = 0; p.zzzT = 0.5; p.vx = p.vy = 0; dropHeld(); bump('naps');
 }
 function wakeUp() {
   const p = pup; if (p.mode !== 'sleep') return;
@@ -2359,6 +2514,13 @@ function drawPrints() {
   const now = performance.now();
   prints = prints.filter(q => now - q.born < 30000);
   for (const q of prints) {
+    if (q.mound) {                                       // a little pile of dug-up earth
+      const a = 0.85 * Math.min(1, (30000 - (now - q.born)) / 5000);
+      ctx.save(); ctx.translate(q.x, q.y); ctx.scale(q.s, q.s * .5); ctx.globalAlpha = a;
+      ctx.fillStyle = oc(scene.id === 'seaside' ? '#cfae7d' : '#7a5a3e'); ctx.beginPath(); ctx.ellipse(0, 0, 16, 7, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = oc(scene.id === 'seaside' ? '#b8955f' : '#5e432d'); ctx.beginPath(); ctx.ellipse(-2, 1, 9, 3.5, 0, 0, TAU); ctx.fill();
+      ctx.restore(); continue;
+    }
     const a = 0.3 * (1 - (now - q.born) / 30000);
     ctx.fillStyle = `rgba(${q.col},${a.toFixed(3)})`;
     ctx.save(); ctx.translate(q.x, q.y); ctx.scale(q.s * .55, q.s * .55 * .45); ctx.rotate(q.a + Math.PI / 2);
@@ -2370,7 +2532,7 @@ function drawPrints() {
 
 // ---- weather ----
 const WEATHERS = [['auto', 'Auto'], ['clear', '☀ Clear'], ['rain', '☂ Rain'], ['storm', '⚡ Storm'], ['snow', '❄ Snow']];
-const weather = { kind: 'clear', amt: 0, wind: 0, drops: [], flash: 0, bolt: null, nextBolt: 4, sawBolt: false };
+const weather = { kind: 'clear', amt: 0, wind: 0, drops: [], flash: 0, bolt: null, nextBolt: 4, sawBolt: false, afterRain: false, rainbow: params.get('rainbow') === '1' ? 1 : 0 };
 function autoWeather() {
   const block = Math.floor(dayNumber() * 8 + currentHour(performance.now()) / 3), r = rand(block * 1.37 + 0.5), winter = seasonNow() === 'winter';
   return r < 0.72 ? 'clear' : r < 0.9 ? (winter ? 'snow' : 'rain') : (winter ? 'snow' : 'storm');
@@ -2382,6 +2544,8 @@ function weatherWanted() {
 }
 function setWeatherKind(k) {
   if (k === weather.kind) return;
+  if ((weather.kind === 'rain' || weather.kind === 'storm') && k === 'clear') weather.afterRain = true;
+  else if (k !== 'clear') { weather.afterRain = false; weather.rainbow = 0; }
   weather.kind = k; buildClouds(); buildParticles();
 }
 function updateWeather(dt, t) {
@@ -2390,6 +2554,8 @@ function updateWeather(dt, t) {
   weather.amt += (wet - weather.amt) * Math.min(1, dt * 0.8);
   weather.wind += ((weather.kind === 'storm' ? 1 : weather.kind === 'rain' ? .3 : 0) - weather.wind) * Math.min(1, dt * .5);
   if (weather.amt < 0.01 && !wet) weather.amt = 0;
+  if (weather.afterRain && weather.amt < 0.35) { weather.afterRain = false; if (T.sun && T.sun.warm < .9) { weather.rainbow = 1; bump('rainbows'); } }
+  if (weather.rainbow > 0) weather.rainbow = Math.max(0, weather.rainbow - dt / 150);
   // raindrops
   const n = Math.round(W * H / 3200 * Math.min(weather.amt, 1.7));
   while (weather.drops.length < n) weather.drops.push({ x: Math.random() * (W + 200) - 100, y: Math.random() * H, l: 0.5 + Math.random() * 0.5, v: 0.8 + Math.random() * 0.5 });
@@ -2430,7 +2596,8 @@ function clipOutside() {                                 // indoors, weather onl
   if (!scene.outside) return;
   ctx.beginPath(); ctx.scale(RK, RK); scene.outside(ctx, W / RK, RH); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clip();
 }
-function drawWeatherSky(t) {                             // behind the landscape: grey skies and lightning bolts
+function drawWeatherSky(t) {                             // behind the landscape: grey skies, lightning bolts, rainbows
+  drawRainbow();
   if (weather.amt > 0.01) { ctx.fillStyle = `rgba(70,78,96,${(0.42 * Math.min(weather.amt, 1)).toFixed(3)})`; ctx.fillRect(0, 0, W, H); }
   if (weather.flash > 0) { ctx.fillStyle = `rgba(225,232,255,${(0.5 * weather.flash).toFixed(3)})`; ctx.fillRect(0, 0, W, H); }
   if (weather.bolt) {
@@ -2530,26 +2697,328 @@ function drawBubble(a) {
 }
 
 // ---- surprises: butterflies, a friend now and then, the odd burst of zoomies ----
-const sur = { bf: 30 + Math.random() * 60, friend: params.get('friend') === '1' ? 0.5 : 300 + Math.random() * 400, zoom: 120 + Math.random() * 200 };
+const sur = { bird: params.get('birds') === '1' ? 0.5 : 20 + Math.random() * 40, want: 40 + Math.random() * 50, idleTrick: 90 + Math.random() * 120, bf: 30 + Math.random() * 60, friend: params.get('friend') === '1' ? 0.5 : 300 + Math.random() * 400, zoom: 120 + Math.random() * 200 };
 function updateSurprises(dt) {
   const p = pup, idleFor = (performance.now() - lastInput) / 1000;
   if (params.get('friend') === '1' && sur.friend <= 0.5 && !friend) { sur.friend -= dt; if (sur.friend <= 0) { inviteFriend(); sur.friend = 400 + Math.random() * 400; } return; }
   if (!surprises()) return;
-  if (!scene.indoor && !isNight() && weather.amt < 0.3) { sur.bf -= dt; if (sur.bf <= 0) { addButterfly(); sur.bf = 50 + Math.random() * 90; } }
+  if (!scene.indoor && !isNight() && weather.amt < 0.3) {
+    sur.bf -= dt; if (sur.bf <= 0) { addButterfly(); sur.bf = 50 + Math.random() * 90; }
+    sur.bird -= dt; if (sur.bird <= 0) { addBird(); if (Math.random() < .4) setTimeout(addBird, 700); sur.bird = 40 + Math.random() * 80; }
+  }
   if (p.mode !== 'follow' || p.task || laser.on) return;
   if (idleFor > 4 && bflies.length && p.petT <= 0 && p.stayT <= 0) {      // she gets distracted by a butterfly when you're not playing
     const b = bflies.find(x => !x.leaving);
     if (b && Math.random() < dt * 0.4) { p.task = { kind: 'chase', bf: b, left: 9 }; return; }
   }
+  if (idleFor > 4 && p.petT <= 0 && p.stayT <= 0) {
+    const b = birds.find(x => x.state === 'ground');
+    if (b && Math.random() < dt * 0.3) { p.task = { kind: 'stalk', bird: b, left: 12 }; return; }
+  }
+  if (p.pose === 'front' && p.calm > 3 && !p.want && !friend) { sur.want -= dt; if (sur.want <= 0) { sur.want = 50 + Math.random() * 70; wantSomething(); } }
+  sur.idleTrick -= dt;
+  if (sur.idleTrick <= 0) { sur.idleTrick = 150 + Math.random() * 200; if (idleFor > 6 && !friend) (Math.random() < .5 || scene.indoor ? startSpin : startDig)(); return; }
   sur.friend -= dt; if (sur.friend <= 0) { sur.friend = 500 + Math.random() * 500; if (idleFor > 8) inviteFriend(); return; }
   sur.zoom -= dt; if (sur.zoom <= 0) { sur.zoom = 240 + Math.random() * 360; if (idleFor > 6 && !friend) startZoomies(); }
+}
+
+// ---- soap bubbles: she leaps to pop them ----
+let bubbles = [];
+function blowBubbles(n = 7) {
+  if (pup.mode === 'sleep') wakeUp();
+  const [y0, y1] = bandY(), cx = mouse.x ?? pup.x + (Math.random() - .5) * W * .3;
+  for (let i = 0; i < n && bubbles.length < 18; i++)
+    bubbles.push({ x: clamp(cx + (Math.random() - .5) * W * .22, 20, W - 20), gy: lerp(y0, y1, Math.random()), z: H * (.04 + Math.random() * .1), vz: H * (.012 + Math.random() * .02),
+                   r: (5 + Math.random() * 5) * RK * .55, ph: Math.random() * TAU, life: 10 + Math.random() * 6, born: performance.now() / 1000 + i * 0.12 });
+  sfx('pop');
+  if (pup.mode === 'belly') { pup.mode = 'follow'; pup.vz = 260; }
+  if (pup.mode === 'follow' && !friend && (!pup.task || pup.task.kind === 'chase')) { dropHeld(); pup.task = { kind: 'bubbles' }; }
+}
+function popBubble(b, byHer) {
+  const i = bubbles.indexOf(b); if (i < 0) return;
+  bubbles.splice(i, 1);
+  puff('spark', b.x, b.gy - b.z, 5, { v: 50, spread: TAU, life: .45, col: '#dff3ff' });
+  sfx('pop');
+  if (byHer) bump('bubbles');
+}
+function updateBubbles(dt, t) {
+  for (const b of bubbles) {
+    b.life -= dt; b.z += b.vz * dt; b.x += Math.sin(t * .9 + b.ph) * 10 * RK * dt * .3 + weather.wind * 30 * dt;
+  }
+  for (const b of [...bubbles]) if (b.life <= 0 || b.gy - b.z < -30) popBubble(b, false);
+}
+function drawBubble2(b, t) {
+  const age = t - b.born; if (age < 0) return;
+  const x = b.x, y = b.gy - b.z, r = b.r * Math.min(1, age * 3) * (1 + Math.sin(t * 3 + b.ph) * .04);
+  ctx.save();
+  const g = ctx.createRadialGradient(x - r * .3, y - r * .3, r * .1, x, y, r);
+  g.addColorStop(0, 'rgba(255,255,255,0.05)'); g.addColorStop(.75, 'rgba(200,230,255,0.10)'); g.addColorStop(1, 'rgba(255,210,240,0.35)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  ctx.strokeStyle = `hsla(${(t * 60 + b.ph * 50) % 360},70%,80%,0.55)`; ctx.lineWidth = Math.max(1, r * .08); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.ellipse(x - r * .38, y - r * .38, r * .22, r * .12, -.7, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+// ---- digging for treasure (outdoors) ----
+const TREASURES = [
+  ['bone', '🦴', 'a bone', 12], ['sock', '🧦', 'an old sock', 10], ['acorn', '🌰', 'an acorn', 10], ['coin', '🪙', 'a shiny coin', 6], ['key', '🗝️', 'an old key', 4],
+  ['carrot', '🥕', 'a carrot', 7], ['worm', '🪱', 'a wiggly worm', 8], ['car', '🚗', 'a toy car', 4], ['button', '🔘', 'a button', 7], ['shell', '🐚', 'a seashell', 9, 'seaside'],
+  ['crab', '🦀', 'a grumpy crab', 5, 'seaside'], ['ring', '💍', 'a lost ring', 1.5], ['fossil', '🦕', 'a dinosaur fossil', 1], ['map', '🗺️', 'a treasure map', 1], ['gem', '💎', 'a gemstone', 1],
+];
+const treasureCount = () => TREASURES.filter(x => (settings.found || {})[x[0]]).length;
+function digPick() {
+  const pool = TREASURES.filter(x => !x[4] || x[4] === scene.id).map(x => [x, x[3] * (x[4] ? 3 : 1)]);
+  let r = Math.random() * pool.reduce((a, b) => a + b[1], 0);
+  for (const [x, w] of pool) { r -= w; if (r <= 0) return x; }
+  return pool[0][0];
+}
+function startDig() {
+  if (pup.mode === 'sleep') wakeUp();
+  if (scene.indoor) { toast('No digging indoors!', 1500); return false; }
+  if (pup.mode !== 'follow' || friend) return false;
+  dropHeld();
+  const [y0, y1] = bandY();
+  const x = clamp(pup.x + (Math.random() < .5 ? -1 : 1) * W * (.08 + Math.random() * .12), W * .06, W * .94), y = lerp(y0, y1, .3 + Math.random() * .6);
+  pup.task = { kind: 'dig', phase: 'go', x, y };
+  return true;
+}
+function reveal(x, y) {
+  const it = digPick(), found = settings.found || (settings.found = {}), isNew = !found[it[0]];
+  found[it[0]] = (found[it[0]] || 0) + 1;
+  prints.push({ x, y, s: depthS(y), a: 0, born: performance.now(), col: [110, 80, 50], mound: 1 });
+  puff('note', x, y - 30 * depthS(y), 1, { a: -Math.PI / 2, spread: 0, v: 40 * RK / 3, life: 2.2, s: depthS(y) / 1.9 * 2, text: it[1] });
+  toast(isNew ? `${petName()} dug up ${it[2]}! New treasure (${treasureCount()}/${TREASURES.length})` : `${petName()} dug up ${it[2]} again`, 2600);
+  sfx('chime'); bump('digs');
+  if (treasureCount() === TREASURES.length) bump('allTreasure', 0);
+}
+
+// ---- spinning after her tail ----
+function startSpin() {
+  if (pup.mode === 'sleep') wakeUp();
+  if (pup.mode !== 'follow' || friend) return false;
+  dropHeld();
+  pup.task = { kind: 'spin', cx: pup.x, cy: clamp(pup.y, ...bandY()), t: 0, dir: Math.random() < .5 ? 1 : -1 };
+  return true;
+}
+
+// ---- what she'd like: a little thought bubble now and then ----
+const WANTS = { ball: 'fetches', treat: 'treats', pet: 'pets', bubbles: 'bubbles' };
+const WANT_FOR = { fetches: 'ball', catches: 'ball', treats: 'treat', pets: 'pet', rubs: 'pet', bubbles: 'bubbles' };
+function wantSomething() {
+  const ks = Object.keys(WANTS);
+  pup.want = { kind: ks[Math.floor(Math.random() * ks.length)], t: 0, life: 30 };
+}
+function grantWant(key) {
+  const w = pup.want; if (!w || WANT_FOR[key] !== w.kind || w.t < 0.3) return;
+  pup.want = null;
+  hearts(pup.x, pup.y - 130 * pup.s, 6, pup.s / 1.9 * 1.5);
+  toast(`That’s exactly what ${petName()} wanted ♥`, 2200);
+  setTimeout(() => bump('granted'), 0);
+}
+function drawBone(g, s) {                                 // a little bone-shaped biscuit centred on (0,0)
+  g.fillStyle = oc('#d9a466'); g.strokeStyle = P.line; g.lineWidth = 1.8 / Math.max(.6, s);
+  g.beginPath();
+  g.moveTo(-9, -3); g.lineTo(9, -3); g.arc(11, -3.5, 3.6, Math.PI * .9, Math.PI * 2.4); g.arc(11, 3.5, 3.6, Math.PI * 1.6, Math.PI * 3.1);
+  g.lineTo(-9, 3); g.arc(-11, 3.5, 3.6, Math.PI * -.1, Math.PI * 1.4); g.arc(-11, -3.5, 3.6, Math.PI * .6, Math.PI * 2.1); g.closePath();
+  g.fill(); g.stroke();
+  for (const [x, y] of [[-4, -1], [2, 1], [6, -1]]) dot(g, x, y, .9, 'rgba(120,70,30,0.35)');
+}
+function drawThought(a, t) {
+  const w = a.want; if (!w || a.pose !== 'front' || a.mode !== 'follow') return;
+  const k = clamp(w.t / .3, 0, 1) * clamp(w.life / .5, 0, 1), s = a.s / 1.9 * 1.3 * (0.85 + 0.15 * k);
+  const bob = Math.sin(t * 2) * 3 * s, cx = a.x - 68 * a.s, cy = a.y - 175 * a.s + bob;
+  ctx.save(); ctx.globalAlpha = k * 0.95;
+  ctx.fillStyle = 'rgba(255,252,245,0.95)'; ctx.strokeStyle = P.line; ctx.lineWidth = 2.2 * s;
+  for (const [dx, dy, r] of [[34, 52, 4], [24, 36, 6.5]]) { ctx.beginPath(); ctx.arc(cx + dx * s, cy + dy * s, r * s, 0, TAU); ctx.fill(); ctx.stroke(); }
+  ctx.beginPath();
+  for (const [dx, dy, r] of [[-16, 2, 15], [0, -8, 17], [17, 0, 15], [8, 12, 13], [-9, 12, 13]]) { ctx.moveTo(cx + (dx + r) * s, cy + dy * s); ctx.arc(cx + dx * s, cy + dy * s, r * s, 0, TAU); }
+  ctx.stroke(); ctx.fill();
+  ctx.translate(cx, cy + 2 * s); ctx.scale(s, s);
+  if (w.kind === 'ball') drawToy(0, 0, 11, 0.6, false);
+  else if (w.kind === 'treat') { ctx.rotate(-.3); drawBone(ctx, s); }
+  else if (w.kind === 'pet') heart(ctx, 0, -4, 9, oc('#ef7f95'));
+  else for (const [x, y, r] of [[-8, 3, 7], [6, -4, 9], [9, 9, 4.5]]) { ctx.strokeStyle = 'rgba(120,170,220,0.9)'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); }
+  ctx.restore();
+}
+
+// ---- a rainbow after the rain (daytime) ----
+function drawRainbow() {
+  if (!(weather.rainbow > 0) || !T.sun) return;
+  const a = Math.min(1, weather.rainbow * 4) * Math.min(1, (1 - weather.rainbow) * 12 + .05) * 0.2;
+  const cx = W * .62, cy = H * .78, r0 = Math.min(W, H * 1.6) * .48, bw = H * .018;
+  ctx.save(); ctx.lineWidth = bw;
+  ['#e25c5c', '#ef9a4d', '#f1d36a', '#7cc27a', '#5fa4d9', '#8a78c9'].forEach((c, i) => {
+    ctx.strokeStyle = c; ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(cx, cy, r0 - i * bw, Math.PI, TAU); ctx.stroke();
+  });
+  ctx.restore();
+}
+
+// ---- ambient sound: birdsong by day, crickets at night, crackling fires, the train ----
+const amb = { bird: 2, cricket: 1, fire: .3, train: .6, wave: 3 };
+function ambient(dt) {
+  if (!settings.sound || !audio.ctx || audio.ctx.state !== 'running') return;
+  const ac = audio.ctx, t0 = ac.currentTime, out = !scene.indoor, night = isNight(), dry = weather.amt < 0.2 && weather.kind !== 'snow';
+  const vol = scene.indoor ? .35 : 1;
+  const tone = (f0, f1, at, dur, v, type = 'sine') => {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type;
+    o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + dur);
+    o.connect(g).connect(ac.destination); adsr(g, at, Math.min(.01, dur / 3), v, dur); o.start(at); o.stop(at + dur + .05);
+  };
+  amb.bird -= dt; amb.cricket -= dt; amb.fire -= dt; amb.train -= dt; amb.wave -= dt;
+  if (!night && dry && amb.bird <= 0) {
+    amb.bird = 3 + Math.random() * 7;
+    const base = 2400 + Math.random() * 1800, n = 2 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < n; i++) tone(base * (1 + Math.random() * .2), base * (1.3 + Math.random() * .3), t0 + i * .11, .07, .025 * vol);
+  }
+  if (night && out && dry && seasonNow() !== 'winter' && amb.cricket <= 0) {
+    amb.cricket = .9 + Math.random() * 1.4;
+    for (let i = 0; i < 3; i++) tone(4300, 4200, t0 + i * .045, .025, .012);
+  }
+  if ((scene.id === 'fireplace' || (scene.id === 'campsite' && T.lights > .3)) && amb.fire <= 0) {
+    amb.fire = .08 + Math.random() * .5;
+    const n = noiseSrc(ac), hp = ac.createBiquadFilter(), g = ac.createGain(); hp.type = 'highpass'; hp.frequency.value = 2500 + Math.random() * 2000;
+    n.connect(hp).connect(g).connect(ac.destination); adsr(g, t0, .002, .02 + Math.random() * .03, .03); n.start(t0); n.stop(t0 + .06);
+  }
+  if (scene.id === 'train' && amb.train <= 0) { amb.train = 1.15; tone(90, 60, t0, .08, .06, 'triangle'); tone(90, 60, t0 + .16, .08, .05, 'triangle'); }
+  if (scene.id === 'seaside' && amb.wave <= 0) {
+    amb.wave = 6 + Math.random() * 3;
+    const n = noiseSrc(ac), lp = ac.createBiquadFilter(), g = ac.createGain(); lp.type = 'lowpass'; lp.frequency.value = 700;
+    n.connect(lp).connect(g).connect(ac.destination);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.05, t0 + 2); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 5); n.start(t0); n.stop(t0 + 5.1);
+  }
+}
+
+// ---- little birds that hop about outdoors and take off when she gets close ----
+let birds = [];
+const BIRD_COLS = [['#8a6a52', '#e3b48a'], ['#5f7fa6', '#d8e2ee'], ['#6b6b5e', '#d9cfb8'], ['#a5583f', '#f0d2b0']];
+function addBird() {
+  if (scene.indoor || birds.length >= 3) return false;
+  const [y0, y1] = bandY(), fromLeft = Math.random() < .5, gx = W * (.1 + Math.random() * .8);
+  birds.push({ x: fromLeft ? -30 : W + 30, gy: lerp(y0, y1, .1 + Math.random() * .5), z: H * .35, gx, state: 'land', face: fromLeft ? 1 : -1,
+               hopT: 1, peckT: 0, col: BIRD_COLS[Math.floor(Math.random() * BIRD_COLS.length)], ph: Math.random() * TAU, life: 25 + Math.random() * 25, vx: 0, vz: 0, hz: 0 });
+  return true;
+}
+function scareBird(b) {
+  if (b.state === 'flee') return;
+  b.state = 'flee'; b.face = b.x < pup.x ? -1 : 1; b.vx = b.face * H * (.35 + Math.random() * .2); b.vz = H * (.3 + Math.random() * .15);
+}
+function updateBirds(dt, t) {
+  const p = pup;
+  for (const b of birds) {
+    b.life -= dt;
+    if (b.state === 'land') {                                // gliding in to land
+      const dx = b.gx - b.x; b.x += Math.sign(dx) * Math.min(Math.abs(dx), H * .3 * dt); b.z = Math.max(0, b.z - H * .22 * dt);
+      if (Math.abs(dx) < 2 && b.z <= 0) { b.state = 'ground'; b.z = 0; }
+    } else if (b.state === 'ground') {
+      b.hopT -= dt; b.peckT = Math.max(0, b.peckT - dt);
+      if (b.hopT <= 0) {
+        b.hopT = .4 + Math.random() * 1.3;
+        if (Math.random() < .45) b.peckT = .5;
+        else { if (Math.random() < .3) b.face *= -1; b.vx = b.face * H * .05; b.hz = 1; }
+      }
+      if (b.hz > 0) { b.hz = Math.max(0, b.hz - dt * 4); b.x += b.vx * dt; b.z = Math.sin(b.hz * Math.PI) * 6 * RK / 3; } else b.z = 0;
+      b.x = clamp(b.x, 10, W - 10);
+      const d = Math.hypot(b.x - p.x, (b.gy - p.y) * 1.6);
+      if ((d < 120 * p.s && p.speed > 60) || d < 60 * p.s || b.life <= 0 || weather.amt > .4) scareBird(b);
+    } else {                                                   // off it goes
+      b.x += b.vx * dt; b.z += b.vz * dt; b.vz += H * .1 * dt;
+    }
+  }
+  birds = birds.filter(b => !(b.state === 'flee' && (b.x < -40 || b.x > W + 40 || b.gy - b.z < -40)));
+}
+function drawBird(b, t) {
+  const s = depthS(clampBand(b.gy)) * .72, x = b.x, y = b.gy - b.z, fly = b.state !== 'ground';
+  if (b.z < H * .3) drawGroundShadow(x, b.gy, 7 * s, b.z * 2);
+  ctx.save(); ctx.translate(x, y); ctx.scale(s * b.face, s);
+  const peck = b.peckT > 0 ? Math.sin((1 - b.peckT / .5) * Math.PI * 2) : 0;
+  ctx.strokeStyle = P.line; ctx.lineWidth = 1.8;
+  ctx.fillStyle = oc(b.col[0]);
+  ctx.beginPath(); ctx.moveTo(-10, -9); ctx.lineTo(-20, -13); ctx.lineTo(-19, -7); ctx.closePath(); ctx.fill(); ctx.stroke();   // tail
+  ctx.beginPath(); ctx.ellipse(0, -9, 11, 8, -.15, 0, TAU); ctx.fill(); ctx.stroke();                                            // body
+  ctx.fillStyle = oc(b.col[1]); ctx.beginPath(); ctx.ellipse(3, -6, 7, 4.5, -.1, 0, TAU); ctx.fill();                             // breast
+  ctx.save(); ctx.translate(9, -16 + peck * 7); ctx.rotate(peck * .6);
+  ctx.fillStyle = oc(b.col[0]); ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, TAU); ctx.fill(); ctx.stroke();                            // head
+  ctx.fillStyle = oc('#e0a542'); ctx.beginPath(); ctx.moveTo(5.5, -1.5); ctx.lineTo(11, .5); ctx.lineTo(5.5, 2); ctx.fill();
+  dot(ctx, 2.5, -1.5, 1.3, P.line);
+  ctx.restore();
+  if (fly) {
+    const f = Math.sin(t * 26 + b.ph);
+    ctx.fillStyle = oc(b.col[0]); ctx.beginPath(); ctx.moveTo(-4, -12); ctx.quadraticCurveTo(-2, -26 * f, 6, -24 * f); ctx.lineTo(4, -12); ctx.fill(); ctx.stroke();
+  } else {
+    ctx.fillStyle = oc(b.col[0]); ctx.beginPath(); ctx.ellipse(-3, -10, 7, 4, -.25, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-1, -2); ctx.lineTo(-2, 1); ctx.moveTo(3, -2); ctx.lineTo(3, 1); ctx.stroke();    // legs
+  }
+  ctx.restore();
+}
+
+// ---- puddles fill up in the rain, and she splashes through them ----
+const puddles = { wet: params.get('weather') === 'rain' || params.get('weather') === 'storm' ? .7 : 0, list: [], key: '' };
+function puddleSpots() {
+  const key = scene.id + W + 'x' + H; if (puddles.key === key) return puddles.list;
+  const [y0, y1] = bandY(); puddles.key = key; puddles.list = [];
+  for (let i = 0; i < 5; i++) { const y = lerp(y0, y1, .15 + rand(i * 7.7 + scene.id.length) * .8); puddles.list.push({ x: W * (.08 + rand(i * 3.1 + scene.id.length * 2) * .84), y, s: depthS(y), w: .7 + rand(i * 5.3) * .6 }); }
+  return puddles.list;
+}
+function updatePuddles(dt) {
+  if (scene.indoor) return;
+  puddles.wet = clamp(puddles.wet + (weather.amt > .3 ? dt / 40 : -dt / 240), 0, 1);
+  if (puddles.wet < .15) return;
+  for (const a of [pup, friend]) {
+    if (!a || a.z > 2 || a.speed < 120) continue;
+    for (const q of puddleSpots()) {
+      const r = 34 * q.s * q.w * puddles.wet;
+      if (Math.abs(a.x - q.x) < r && Math.abs(a.y - q.y) < r * .35 && Math.random() < dt * 14)
+        puff('drop', a.x, a.y - 4 * a.s, 3, { a: -Math.PI / 2, spread: 1.6, v: 120 * a.s / 1.9, g: 600, life: .5, s: a.s / 1.9 * 1.2 });
+    }
+  }
+}
+function drawPuddles(t) {
+  if (scene.indoor || puddles.wet < .05) return;
+  const k = smooth(clamp(puddles.wet, 0, 1)), sk = T.sky[1];
+  for (const q of puddleSpots()) {
+    const rx = 34 * q.s * q.w * k, ry = rx * .28;
+    ctx.save(); ctx.translate(q.x, q.y);
+    ctx.fillStyle = 'rgba(40,50,60,0.22)'; ctx.beginPath(); ctx.ellipse(0, 0, rx * 1.08, ry * 1.15, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = .55; ctx.fillStyle = sk; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = .35; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(-rx * .3, -ry * .25, rx * .35, ry * .18, 0, 0, TAU); ctx.fill();
+    if (weather.amt > .2) {                                  // raindrop rings
+      ctx.globalAlpha = .5; ctx.strokeStyle = 'rgba(230,240,250,1)'; ctx.lineWidth = 1;
+      for (let i = 0; i < 3; i++) { const ph = (t * .9 + i / 3 + q.x * .01) % 1, cx = (rand(Math.floor(t * .9 + i / 3 + q.x) + i) - .5) * rx * 1.2; ctx.beginPath(); ctx.ellipse(cx, 0, rx * .25 * ph, ry * .3 * ph, 0, 0, TAU); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
+}
+
+// ---- indoors she has a bed, and that's where she naps ----
+const BED_AT = { nook: .8, cafe: .16, fireplace: .5, bookshop: .14, greenhouse: .84, train: .5 };
+function bedSpot() {
+  if (!scene.indoor || !(scene.id in BED_AT)) return null;
+  const [y0, y1] = bandY();
+  return { x: W * BED_AT[scene.id], y: lerp(y0, y1, .72) };
+}
+function drawBed() {
+  const b = bedSpot(); if (!b) return;
+  const s = depthS(b.y) * 1.15;
+  ctx.save(); ctx.translate(b.x, b.y); ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(30,20,15,0.25)'; ctx.beginPath(); ctx.ellipse(0, 4, 62, 14, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = P.line; ctx.lineWidth = 2.6; ctx.setLineDash([30, 5, 16, 4]);
+  ctx.fillStyle = oc('#9a6e8e'); ctx.beginPath(); ctx.ellipse(0, -6, 58, 19, 0, 0, TAU); ctx.fill(); ctx.stroke();        // the cushion's rim
+  ctx.fillStyle = oc('#e9d9c7'); ctx.beginPath(); ctx.ellipse(0, -9, 44, 12, 0, 0, TAU); ctx.fill();                       // the soft middle
+  ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(60,40,50,0.25)'; ctx.lineWidth = 1.5; for (const x of [-30, -10, 10, 30]) { ctx.beginPath(); ctx.moveTo(x, -22); ctx.lineTo(x * 1.1, -12); ctx.stroke(); }
+  ctx.restore();
 }
 
 // ---- everything sandbox, once a frame ----
 function sandboxUpdate(dt, t) {
   updateWeather(dt, t); updateBall(dt); updateTreats(dt); updateButterflies(dt, t); updateFriend(dt); updateShooting(dt); updateLaser(dt);
-  updateSurprises(dt); updateFx(dt);
-  if (!pup.task && treats.length && pup.mode === 'follow' && !friend && !laser.on) pup.task = { kind: 'treat' };   // she never forgets a treat
+  updateBubbles(dt, t); updateBirds(dt, t); updatePuddles(dt); updateSurprises(dt); updateFx(dt); ambient(dt);
+  const pw = pup.want;
+  if (pw) { pw.t += dt; pw.life -= dt; if (pw.life <= 0 || pup.mode !== 'follow') pup.want = null; }
+  if (!pup.task && pup.mode === 'follow' && !friend && !laser.on) {
+    if (treats.length) pup.task = { kind: 'treat' };                    // she never forgets a treat
+    else if (bubbles.length) pup.task = { kind: 'bubbles' };            // or a bubble
+  }
   stepPrints(pup); if (friend) stepPrints(friend);
   if (pup.mode === 'sleep') {
     pup.zzzT -= dt;
@@ -2567,25 +3036,40 @@ function actors(t) {
   if (ball.state !== 'none' && ball.state !== 'held' && (ball.inBand || ball.state !== 'air')) list.push({ y: clampBand(ball.y), draw: drawBall });
   for (const tr of treats) list.push({ y: tr.y, draw: () => drawTreat(tr) });
   for (const b of bflies) list.push({ y: b.gy + 1, draw: () => drawButterfly(b, t) });
+  for (const b of bubbles) list.push({ y: b.gy + 2, draw: () => drawBubble2(b, t) });
+  for (const b of birds) list.push({ y: b.gy, draw: () => drawBird(b, t) });
+  const bed = bedSpot(); if (bed) list.push({ y: bed.y - 0.5, draw: drawBed });
   return list.sort((a, b) => a.y - b.y);
 }
 // keep things on the ground when the scene (and so the walkable band) changes
 function sandboxSceneChanged() {
   prints = []; fx = []; shooting = [];
-  if (scene.indoor) bflies = [];
+  if (scene.indoor) { bflies = []; birds = []; }
+  if (pup.task && pup.task.kind === 'dig' && scene.indoor) endTask();
   if (ball.state !== 'none' && ball.state !== 'held') { ball.y = clampBand(ball.y); ball.x = clamp(ball.x, 6, W - 6); ball.inBand = true; }
   for (const tr of treats) { tr.y = clampBand(tr.y); tr.x = clamp(tr.x, 6, W - 6); }
   if (friend) { friend.y = clampBand(friend.y); friend.s = depthS(friend.y); }
 }
 
 // ---- snapshot ----
-function snapshot() {
+function snapshot() {                                    // a polaroid of the moment, with her name and the date
   const fl = document.getElementById('flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
   sfx('shutter'); bump('photos');
   try {
-    canvas.toBlob(b => {
+    const cw = canvas.width, ch = canvas.height, pad = Math.round(Math.min(cw, ch) * 0.035), foot = Math.round(ch * 0.13);
+    const c = mk(cw + pad * 2, ch + pad + foot), g = c.getContext('2d');
+    g.fillStyle = '#f7f3ea'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(canvas, pad, pad);
+    g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = Math.max(1, pad * .06); g.strokeRect(pad, pad, cw, ch);
+    const d = new Date(), date = d.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+    g.fillStyle = '#4a403a'; g.textBaseline = 'middle';
+    g.font = `${Math.round(foot * .34)}px "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive`;
+    g.fillText(`${petName()} · ${scene.name}`, pad * 1.4, ch + pad + foot * .5);
+    g.textAlign = 'right'; g.font = `${Math.round(foot * .24)}px "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive`; g.fillStyle = '#857a70';
+    g.fillText(date, cw + pad * .6, ch + pad + foot * .52);
+    c.toBlob(b => {
       if (!b) return;
-      const a = document.createElement('a'), d = new Date(), url = URL.createObjectURL(b);
+      const a = document.createElement('a'), url = URL.createObjectURL(b);
       a.href = url; a.download = `${petName().replace(/[^\w\- ]+/g, '').trim() || 'cavapoo'}-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}.png`;
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
     }, 'image/png');
@@ -2627,11 +3111,15 @@ const withFriend = () => friend ? `She’s busy playing with ${friend.name}` : n
 const PLAY = [
   { id: 'fetch', icon: '🎾', label: 'Fetch', key: 'B', run: () => randomThrow(), why: withFriend },
   { id: 'treat', icon: '🦴', label: 'Treat', key: 'T', run: () => dropTreat(), why: () => withFriend() || (treats.length >= 6 ? 'That’s plenty of treats for now' : null) },
+  { id: 'bubbles', icon: '🫧', label: 'Bubbles', key: 'O', run: () => blowBubbles(), why: () => bubbles.length >= 14 ? 'Let her pop a few first' : null },
   { id: 'zoom', icon: '💨', label: 'Zoomies', key: 'Z', run: () => startZoomies(), why: () => withFriend() || (pup.task && pup.task.kind === 'zoom' ? 'Already zooming!' : null) },
+  { id: 'spin', icon: '💫', label: 'Spin', key: 'C', run: () => startSpin(), why: () => withFriend() || (pup.task && pup.task.kind === 'spin' ? 'Round and round she goes' : null) },
+  { id: 'dig', icon: '🕳️', label: 'Dig', key: 'D', run: () => startDig(), why: () => withFriend() || (scene.indoor ? 'No digging indoors!' : pup.task && pup.task.kind === 'dig' ? 'She’s on it' : null) },
   { id: 'friend', icon: '🐶', label: 'Friend', key: 'F', run: () => inviteFriend(), why: () => friend ? `${friend.name} is already here` : null },
   { id: 'bfly', icon: '🦋', label: 'Butterfly', key: 'Y', run: () => addButterfly(), why: () => scene.indoor ? 'Butterflies only come out outdoors' : bflies.length >= 3 ? 'Three is plenty' : null },
   { id: 'speak', icon: '💬', label: 'Speak', key: 'S', run: () => speak() },
   { id: 'roll', icon: '🙃', label: 'Roll over', key: 'R', run: () => rollOver(), why: () => withFriend() || (pup.mode === 'belly' ? 'She’s already belly up' : null) },
+  { id: 'hop', icon: '⤴️', label: 'Hop', key: 'Space', run: () => hop() },
   { id: 'photo', icon: '📷', label: 'Snapshot', key: 'P', run: () => snapshot() },
 ];
 function play(id) {                                        // menu buttons and keys share this
@@ -2699,6 +3187,13 @@ function fillMenu() {
     }
     const wc = document.getElementById('wchips');
     for (const [id, label] of WEATHERS) { const el = document.createElement('div'); el.className = 'chip'; el.dataset.id = id; el.textContent = label; el.addEventListener('click', () => setWeather(id)); wc.appendChild(el); }
+    const tc = document.getElementById('toys');
+    for (const id in TOYS) {
+      const el = document.createElement('div'); el.className = 'chip'; el.dataset.id = id; el.textContent = `${TOYS[id].icon} ${TOYS[id].name}`;
+      el.addEventListener('click', () => { settings.toy = id; save(); fillMenu(); }); tc.appendChild(el);
+    }
+    const tr = document.getElementById('treas');
+    for (const [id, icon, label] of TREASURES) { const el = document.createElement('span'); el.dataset.id = id; el.dataset.icon = icon; el.dataset.label = label; tr.appendChild(el); }
     const cc = document.getElementById('coats');
     for (const id in COATS) {
       const el = document.createElement('div'); el.className = 'chip coat'; el.dataset.id = id;
@@ -2731,7 +3226,16 @@ function fillMenu() {
   document.getElementById('tfast').classList.toggle('sel', clock.mode === 'fast');
   document.getElementById('tSub').textContent = clock.mode === 'live' ? `Following your clock · ${fmtHour(h)}`
     : clock.mode === 'fast' ? `A whole day every ${Math.round(clock.cycle)} seconds · ${fmtHour(h)}` : `Pinned at ${fmtHour(h)} · Live follows your clock again`;
+  if (moonAt(h)) document.getElementById('tSub').textContent += ` · ${moonName()}`;
   for (const c of document.querySelectorAll('#coats .chip')) c.classList.toggle('sel', c.dataset.id === coatId());
+  for (const c of document.querySelectorAll('#toys .chip')) c.classList.toggle('sel', c.dataset.id === toyId());
+  const found = settings.found || {};
+  for (const el of document.querySelectorAll('#treas span')) {
+    const n = found[el.dataset.id] || 0;
+    el.className = n ? '' : 'no'; el.title = n ? `${el.dataset.label[0].toUpperCase() + el.dataset.label.slice(1)} × ${n}` : 'Not found yet';
+    el.innerHTML = n ? `${el.dataset.icon}${n > 1 ? `<i>${n}</i>` : ''}` : el.dataset.icon;
+  }
+  document.getElementById('tcount').textContent = `· ${treasureCount()}/${TREASURES.length}`;
   document.getElementById('swSound').classList.toggle('on', !!settings.sound);
   document.getElementById('swLaser').classList.toggle('on', laser.on);
   document.getElementById('swSurprise').classList.toggle('on', surprises());
@@ -2756,6 +3260,13 @@ slider.addEventListener('input', () => setClock('fixed', parseFloat(slider.value
 document.getElementById('tlive').addEventListener('click', () => setClock('live'));
 document.getElementById('tfast').addEventListener('click', () => setClock(clock.mode === 'fast' ? 'live' : 'fast'));
 document.getElementById('openHelp').addEventListener('click', () => setHelp(true));
+let resetArmed = 0;
+document.getElementById('resetAll').addEventListener('click', e => {
+  const el = e.currentTarget;
+  if (performance.now() - resetArmed > 4000) { resetArmed = performance.now(); el.textContent = 'Click again to reset'; setTimeout(() => { el.textContent = 'Reset progress'; }, 4000); return; }
+  resetArmed = 0; el.textContent = 'Reset progress';
+  settings.stats = {}; settings.ach = []; settings.found = {}; save(); fillMenu(); toast('Progress reset. Nice to meet you again!', 2200);
+});
 document.getElementById('helpX').addEventListener('click', () => setHelp(false));
 document.getElementById('menuX').addEventListener('click', e => { e.stopPropagation(); setMenu(false); });
 nameEl.addEventListener('input', () => { settings.name = nameEl.value.replace(/\s+/g, ' ').trimStart().slice(0, 16); save(); fillStats(); });
@@ -2774,7 +3285,7 @@ addEventListener('pointermove', e => {
   const dx = mouse.x === null ? 0 : e.clientX - mouse.x, dy = mouse.y === null ? 0 : e.clientY - mouse.y, moved = Math.hypot(dx, dy);
   mouse.x = e.clientX; mouse.y = e.clientY; noteInput();
   if (pup.mode === 'sleep') { pup.wakeMove += moved; if (pup.wakeMove > 140) wakeUp(); }
-  if (pup.task && pup.task.kind === 'chase') { pup.task.moved = (pup.task.moved || 0) + moved; if (pup.task.moved > 80) { endTask(); } }
+  if (pup.task && (pup.task.kind === 'chase' || pup.task.kind === 'stalk' || pup.task.kind === 'bed')) { pup.task.moved = (pup.task.moved || 0) + moved; if (pup.task.moved > 80) { endTask(); } }
   if (e.target === canvas) canvas.classList.toggle('hand', !laser.on && hoverTarget(e.clientX, e.clientY));
   if (e.pointerType !== 'mouse' || menuPinned) return;
   const inCorner = e.clientX > innerWidth - 90 && e.clientY < 70;
@@ -2799,7 +3310,10 @@ addEventListener('keydown', e => {
   const k = e.key === ' ' ? 'space' : e.key.toLowerCase();
   const act = {
     b: () => play('fetch'),
-    t: () => { const why = PLAY[1].why(); if (why) toast(why, 1700); else dropTreat(mouse.x ?? undefined, mouse.y ?? undefined); },
+    t: () => { const why = PLAY.find(x => x.id === 'treat').why(); if (why) toast(why, 1700); else dropTreat(mouse.x ?? undefined, mouse.y ?? undefined); },
+    o: () => play('bubbles'),
+    c: () => play('spin'),
+    d: () => play('dig'),
     z: () => play('zoom'),
     f: () => play('friend'),
     y: () => play('bfly'),
@@ -2857,6 +3371,7 @@ function frame(now) {
   ctx.drawImage(bgLand, 0, 0, W, H);
   if (scene.anim) scene.anim(ctx, t, dt);
   if (freeBulbs.length) drawBulbs(freeBulbs, t);
+  drawPuddles(t);
   drawPrints();
   drawFx(true);
   // grass tufts, props, her and everything else on the ground, back to front
@@ -2876,6 +3391,7 @@ function frame(now) {
   drawRain();
   drawFx(false);
   drawBubble(pup); if (friend) drawBubble(friend);
+  drawThought(pup, t);
   drawWeatherFront();
   drawLaser(t);
   if (menuOpen && now - lastMenuTick > 500) { lastMenuTick = now; fillMenu(); }
@@ -2904,7 +3420,8 @@ requestAnimationFrame(frame);
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 if (!settings.hinted) { setTimeout(() => toast(TOUCH ? 'Double-tap to throw her ball · tap the top-right corner for toys' : 'Double-click to throw her ball · press H for tricks', 6000), 1200); settings.hinted = true; save(); }
 window.cavapoo = { pup, ball, get friend() { return friend; }, get treats() { return treats; }, get bflies() { return bflies; }, weather, clock, settings, laser,
-                   get scene() { return scene.id; }, get fx() { return fx.length; }, throwBall, dropTreat, inviteFriend, addButterfly, startZoomies, fallAsleep, wakeUp };
+                   get scene() { return scene.id; }, get fx() { return fx.length; }, throwBall, dropTreat, inviteFriend, addButterfly, startZoomies, fallAsleep, wakeUp,
+                   blowBubbles, startSpin, startDig, wantSomething, addBird, get birds() { return birds; }, puddles, bedSpot, get bubbles() { return bubbles; }, get prints() { return prints; } };
 </script>
 </body>
 </html>
