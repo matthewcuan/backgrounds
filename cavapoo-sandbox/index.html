@@ -1877,6 +1877,7 @@ canvas.addEventListener('pointerdown', e => {
     const r = 8.5 * depthS(ball.y);
     if (Math.hypot(x - ball.x, y - (ball.y - r)) < Math.max(r * 2.2, 18)) { if (friend) toast(withFriend(), 1700); else throwBall2(); return; }
   }
+  if (leafPile) { const s = depthS(leafPile.y); if (Math.abs(x - leafPile.x) < 50 * s && y > leafPile.y - 24 * s && y < leafPile.y + 10 * s) { if (!jumpInLeaves()) burstLeaves(x, leafPile.y, s); return; } }
   { const it = propAt(x, y); if (it) { pokeProp(it, x, y); return; } }
   if (isNight() && isSky(x, y)) { shootStar(x, y, true); bump('wishes'); puff('spark', x, y, 6, { v: 50, spread: TAU, life: .8 }); sfx('chime'); }
 });
@@ -2036,6 +2037,7 @@ const ACH = [
   ['tug1', '🪢 A game of tug of war', s => s.tugs >= 1],
   ['quest1', '☆ Finished a daily goal', s => s.quests >= 1],
   ['quest7', '★ Seven daily goals done', s => s.quests >= 7],
+  ['leaf1', '🍂 Jumped in a leaf pile', s => s.leafJumps >= 1],
   ['dead1', '😵 Played dead. Oscar-worthy', s => s.deads >= 1],
   ['moon1', '🌕 Howled at the full moon', s => s.moonHowls >= 1],
   ['streak3', '🔥 Three days in a row', s => s.bestStreak >= 3],
@@ -2200,6 +2202,7 @@ function updateFx(dt) {
     f.life -= dt; f.vy += f.g * dt; f.x += f.vx * dt; f.y += f.vy * dt;
     if (f.k === 'heart' || f.k === 'z' || f.k === 'note') { f.vx *= Math.exp(-dt * 1.5); f.x += Math.sin(f.ph + f.life * 4) * 12 * dt; }
     if (f.k === 'dust') { f.vx *= Math.exp(-dt * 3); f.vy *= Math.exp(-dt * 3); }
+    if (f.k === 'leaf') { f.vx *= Math.exp(-dt * 1.2); if (f.vy > 0) f.vy = Math.min(f.vy, 70 * RK / 4); f.x += Math.sin(f.ph + f.life * 5) * 30 * dt; f.ph += dt * 3; }
   }
   fx = fx.filter(f => f.life > 0);
 }
@@ -2213,6 +2216,7 @@ function drawFx(back) {
     else if (f.k === 'dust') { ctx.globalAlpha = a * 0.45; dot(ctx, f.x, f.y, s * (3 + (1 - a) * 6), T.env.stars > .5 ? 'rgba(150,160,190,1)' : 'rgba(225,212,190,1)'); }
     else if (f.k === 'drop') { ctx.globalAlpha = a * 0.8; dot(ctx, f.x, f.y, s * 0.9, 'rgba(200,225,250,1)'); }
     else if (f.k === 'splash') { ctx.globalAlpha = a * 0.5; ctx.strokeStyle = 'rgba(210,225,245,1)'; ctx.lineWidth = Math.max(1, s * .4); ctx.beginPath(); ctx.ellipse(f.x, f.y, s * (1 + (1 - a) * 4), s * (0.3 + (1 - a) * 1.2), 0, 0, TAU); ctx.stroke(); }
+    else if (f.k === 'leaf') { ctx.globalAlpha = Math.min(1, a * 3); ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.ph); ctx.fillStyle = oc(f.col || '#d9823b'); ctx.beginPath(); ctx.ellipse(0, 0, s * 2.6, s * 1.3, 0, 0, TAU); ctx.fill(); ctx.restore(); }
     else if (f.k === 'spark') { ctx.globalAlpha = a; ctx.fillStyle = f.col || '#ffe9a8'; sparkle(f.x, f.y, s * 2.2 * (0.5 + a)); }
     else if (f.k === 'z' || f.k === 'note') {
       ctx.globalAlpha = Math.min(1, a * 1.5) * 0.85; ctx.fillStyle = oc('#f6efe2'); ctx.strokeStyle = 'rgba(40,35,32,0.55)'; ctx.lineWidth = Math.max(1.5, s * .5);
@@ -2911,6 +2915,7 @@ function updateSurprises(dt) {
     const b = birds.find(x => x.state === 'ground');
     if (b && Math.random() < dt * 0.3) { p.task = { kind: 'stalk', bird: b, left: 12 }; return; }
   }
+  if (idleFor > 6 && leafPile && leafPile.fill > 0.9 && p.petT <= 0 && p.stayT <= 0 && !friend && Math.random() < dt * 0.03 && jumpInLeaves()) return;
   if (idleFor > 4 && isNight() && p.petT <= 0 && p.stayT <= 0 && !friend && Math.random() < dt * 0.05 && chaseFirefly()) return;
   if (idleFor > 10 && idleFor < 120 && ball.state === 'rest' && !friend && p.petT <= 0 && Math.hypot(ball.x - p.x, ball.y - p.y) > 120 * p.s && Math.random() < dt * 0.04) {
     p.task = { kind: 'fetch', phase: 'get', bringing: true }; return;   // bored: she brings you her toy
@@ -3485,11 +3490,73 @@ TASKS.prance = function (p, t, dt) {                         // a victory lap wi
 addEventListener('pointerup', () => { if (pup.task && pup.task.kind === 'tug') tugEnd(false); });
 addEventListener('pointercancel', () => { if (pup.task && pup.task.kind === 'tug') tugEnd(false); });
 
+// ---- autumn leaf piles: she can't resist a running jump into one ----
+const LEAF_COLS = ['#d9823b', '#c9653a', '#e3a44a', '#b5542f', '#e8c36d'];
+let leafPile = null;
+const leafy = () => !scene.indoor && scene.id !== 'seaside' && scene.id !== 'train' && (seasonNow() === 'autumn' || (hol && hol.particles === 'leaves'));
+function placeLeafPile() {
+  leafPile = null;
+  if (!leafy()) return;
+  const [y0, y1] = bandY();
+  let x = 0, y = 0;
+  for (let k = 0; k < 20; k++) {                           // somewhere clear of the props
+    x = W * (0.12 + Math.random() * 0.76); y = lerp(y0, y1, 0.3 + Math.random() * 0.5);
+    const s = depthS(y);
+    if (!items.some(it => it.box && x > it.box[0] - 70 * s && x < it.box[2] + 70 * s && y > it.box[1] - 10 * s && y < it.base + 30 * s)) break;
+  }
+  const leaves = [];
+  for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI, r = Math.sqrt(Math.random()); leaves.push({ dx: Math.cos(a) * r * 50, dy: -Math.sin(a) * r * 24, c: LEAF_COLS[i % 5], rot: Math.random() * TAU }); }
+  leaves.sort((a, b) => a.dy - b.dy).reverse();
+  leafPile = { x, y, fill: 1, leaves };
+}
+function drawLeafPile() {
+  const lp = leafPile, s = depthS(lp.y), h = 0.25 + 0.75 * lp.fill;
+  ctx.save(); ctx.translate(lp.x, lp.y); ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(40,30,20,0.2)'; ctx.beginPath(); ctx.ellipse(0, 2, 58, 9, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = oc('#a85a2c'); ctx.strokeStyle = P.line; ctx.lineWidth = 2.4;          // the mound underneath
+  ctx.beginPath(); ctx.moveTo(-54, 0); ctx.quadraticCurveTo(-40, -30 * h, 0, -32 * h); ctx.quadraticCurveTo(40, -30 * h, 54, 0); ctx.closePath(); ctx.fill(); ctx.setLineDash([26, 5, 14, 4]); ctx.stroke(); ctx.setLineDash([]);
+  for (const l of lp.leaves) {
+    const ly = l.dy * h - 4, lx = l.dx * (1 - Math.abs(l.dy) / 60 * (1 - h));
+    ctx.save(); ctx.translate(lx, ly); ctx.rotate(l.rot); ctx.fillStyle = oc(l.c); ctx.beginPath(); ctx.ellipse(0, 0, 6.5, 3.3, 0, 0, TAU); ctx.fill(); ctx.restore();
+  }
+  ctx.restore();
+}
+function burstLeaves(x, y, s) {
+  for (let i = 0; i < 44; i++) puff('leaf', x, y - 10 * s, 1, { a: -Math.PI / 2, spread: 2.2, v: 340 * s / 1.9, g: 380, life: 2.2 + Math.random(), s: s / 1.9 * 1.2, col: LEAF_COLS[i % 5] });
+}
+function jumpInLeaves() {
+  const p = pup, lp = leafPile;
+  if (!lp || p.mode !== 'follow' || friend || (p.task && p.task.kind !== 'sniff')) return false;
+  dropHeld(); p.task = { kind: 'leaves', phase: 'run', side: p.x < lp.x ? -1 : 1, t: 0 };
+  return true;
+}
+TASKS.leaves = function (p, t, dt) {
+  const lp = leafPile; t.t += dt;
+  if (!lp || t.t > 9) { endTask(); return null; }
+  if (t.phase === 'run') {                                 // back up for a run-up, then go
+    const sx = clamp(lp.x + t.side * 150 * p.s, 20, W - 20);
+    if (Math.abs(p.x - sx) < 20 * p.s) { t.phase = 'go'; }
+    return { x: sx, y: lp.y, stop: 10 * p.s, sp: 420 * p.s };
+  }
+  if (t.phase === 'go') {
+    if (Math.abs(p.x - lp.x) < 80 * p.s && p.z <= 0 && !t.leapt) { t.leapt = 1; p.vz = 520; }
+    if (t.leapt && p.z <= 0 && Math.abs(p.x - lp.x) < 45 * p.s) {
+      t.phase = 'done'; burstLeaves(lp.x, lp.y, depthS(lp.y)); lp.fill = 0.15; sfx('whoosh'); bump('leafJumps'); p.stayT = 1.4; p.pant = 1;
+      hearts(p.x, p.y - 130 * p.s, 3, p.s / 1.9 * 1.4);
+      endTask(); return null;
+    }
+    return { x: lp.x, y: lp.y, stop: 0, sp: 700 * p.s, k: 5 };
+  }
+  endTask(); return null;
+};
+
 // ---- everything sandbox, once a frame ----
 function sandboxUpdate(dt, t) {
   simT = t;
   if (veilEl.classList.contains('on') && !(hiding() && pup.task.phase === 'go')) endVeil();   // never leave the curtain down
   updateWeather(dt, t); updateBall(dt); updateTreats(dt); updateButterflies(dt, t); updateFriend(dt); updateShooting(dt); updateLaser(dt);
+  if (leafPile === undefined) placeLeafPile();
+  if (leafPile && leafPile.fill < 1) leafPile.fill = Math.min(1, leafPile.fill + dt / 25);
   updateBubbles(dt, t); updateBirds(dt, t); updatePuddles(dt); updateSurprises(dt); updateFx(dt); ambient(dt); noteSeen(dt);
   const pw = pup.want;
   if (pw) { pw.t += dt; pw.life -= dt; if (pw.life <= 0 || pup.mode !== 'follow') pup.want = null; }
@@ -3525,11 +3592,14 @@ function actors(t) {
   for (const b of bubbles) list.push({ y: b.gy + 2, draw: () => drawBubble2(b, t) });
   for (const b of birds) list.push({ y: b.gy, draw: () => drawBird(b, t) });
   const bed = bedSpot(); if (bed) list.push({ y: bed.y - 0.5, draw: drawBed });
+  if (leafPile) list.push({ y: leafPile.y + 0.5, draw: drawLeafPile });
   return list.sort((a, b) => a.y - b.y);
 }
 // keep things on the ground when the scene (and so the walkable band) changes
 function sandboxSceneChanged() {
   prints = []; fx = []; shooting = [];
+  leafPile = undefined;                                   // placed on the next frame, once the props are rebuilt
+  if (pup.task && pup.task.kind === 'leaves') endTask();
   if (hiding()) { endTask(); endVeil(); pup.x = clamp(pup.x, 0, W); }
   if (pup.task && pup.task.kind === 'firefly') endTask();
   if (scene.indoor) { bflies = []; birds = []; }
@@ -3955,7 +4025,7 @@ if (TOUCH) {                                               // say tap, not click
 if (!settings.hinted) { setTimeout(() => toast(TOUCH ? 'Double-tap to throw her ball · tap the top-right corner for toys' : 'Double-click to throw her ball · press H for tricks', 6000), 1200); settings.hinted = true; save(); }
 window.cavapoo = { pup, ball, get friend() { return friend; }, get treats() { return treats; }, get bflies() { return bflies; }, weather, clock, settings, laser,
                    get scene() { return scene.id; }, get fx() { return fx.length; }, throwBall, dropTreat, inviteFriend, addButterfly, startZoomies, fallAsleep, wakeUp,
-                   blowBubbles, startSpin, startDig, wantSomething, addBird, get birds() { return birds; }, puddles, bedSpot, get bubbles() { return bubbles; }, get prints() { return prints; }, startHide, foundHer, hideSpots, hiding, greet, checkIn, chaseFirefly, get items() { return items; } };
+                   blowBubbles, startSpin, startDig, wantSomething, addBird, get birds() { return birds; }, puddles, bedSpot, get bubbles() { return bubbles; }, get prints() { return prints; }, startHide, foundHer, hideSpots, hiding, greet, checkIn, chaseFirefly, get items() { return items; }, get leafPile() { return leafPile; }, jumpInLeaves };
 </script>
 </body>
 </html>
