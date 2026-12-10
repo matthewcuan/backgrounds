@@ -122,6 +122,7 @@
     <div class="trow"><input type="range" id="tslider" min="0" max="23.99" step="0.05"><span class="chip" id="tlive">Live</span><span class="chip" id="tfast">Fast</span></div>
     <div class="rs" id="tSub" style="margin-top:5px"></div></div>
   <div class="sec"><div class="label">Coat</div><div class="chips" id="coats"></div></div>
+  <div class="sec"><div class="label">Outfit</div><div class="chips" id="outfits"></div><div class="rs" id="oSub"></div></div>
   <div class="sec"><div class="label">Outdoors</div>
   <div class="tiles" id="tilesOut"></div>
   <div class="label">Indoors</div>
@@ -1567,7 +1568,33 @@ const HATS = {                                                           // draw
     part(2, -44, 5.5, 5.5, oc('#f6f1e8'), 7, .15, 85);
   },
 };
-const HAT_LIFT = { santa: 16, witch: 40, bunny: 34, party: 34 };       // keeps the pat marks above the hat
+HATS.bow = () => {                                                      // a big bow over one ear
+  ctx.save(); ctx.translate(-16, -2); ctx.rotate(-.25);
+  cloth(() => { ctx.moveTo(0, 0); ctx.quadraticCurveTo(-14, -16, -20, -6); ctx.quadraticCurveTo(-21, 6, 0, 0); }, '#e88aa6');
+  cloth(() => { ctx.moveTo(0, 0); ctx.quadraticCurveTo(14, -16, 20, -6); ctx.quadraticCurveTo(21, 6, 0, 0); }, '#e88aa6');
+  part(0, -1, 4.5, 4.5, oc('#c9587a'), 6, .1, 86);
+  ctx.restore();
+};
+HATS.flowers = () => {                                                  // a little crown of daisies and buds
+  ctx.strokeStyle = oc('#6e8f4e'); ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, 2, 24, 5, 0, Math.PI, TAU); ctx.stroke();
+  const cols = ['#f6f1e8', '#f2c4cf', '#f6e3a1', '#c7d8f0', '#f6f1e8'];
+  [-20, -10, 0, 10, 20].forEach((x, i) => {
+    const y = 2 - Math.sqrt(Math.max(0, 1 - (x / 24) ** 2)) * 5;
+    for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + i; dot(ctx, x + Math.cos(a) * 3.4, y + Math.sin(a) * 3.4, 2.9, oc(cols[i])); }
+    dot(ctx, x, y, 2, oc('#e8b84a'));
+  });
+};
+const OUTFITS = {
+  auto: { name: 'Holiday', icon: '🎉' }, none: { name: 'None', icon: '○' },
+  red: { name: 'Red bandana', icon: '🔴', neck: 'red' }, blue: { name: 'Blue bandana', icon: '🔵', neck: 'blue' }, collar: { name: 'Collar', icon: '🏷️', neck: 'collar' },
+  bow: { name: 'Bow', icon: '🎀', hat: 'bow' }, flowers: { name: 'Flower crown', icon: '🌼', hat: 'flowers' }, party: { name: 'Party hat', icon: '🥳', hat: 'party', neck: 'red' },
+};
+function outfitNow() {
+  const id = OUTFITS[settings.outfit] ? settings.outfit : 'auto';
+  if (id === 'auto') return { hat: hol && hol.hat, neck: hol && hol.neck };
+  return OUTFITS[id];
+}
+const HAT_LIFT = { santa: 16, witch: 40, bunny: 34, party: 34, bow: 14, flowers: 12 };       // keeps the pat marks above the hat
 function drawHat(kind, x, y, rot, sc) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc, sc); HATS[kind](); ctx.restore(); }
 function bandana(col, print) {
   const path = () => { ctx.moveTo(-22, -48); ctx.quadraticCurveTo(0, -43, 22, -48); ctx.lineTo(3, -24); };
@@ -1575,6 +1602,14 @@ function bandana(col, print) {
   ctx.save(); ctx.beginPath(); path(); ctx.closePath(); ctx.clip(); print(); ctx.restore();
 }
 const NECKS = {                                                          // in her sitting (front) coordinates, under the chin
+  red: () => bandana('#c94f45', () => { for (const [x, y] of [[-14, -45], [-4, -43], [6, -43], [15, -45], [-8, -36], [2, -35], [10, -37], [2, -28]]) dot(ctx, x, y, 1.6, oc('#f6f1e8')); }),
+  blue: () => bandana('#5a7bb8', () => { ctx.strokeStyle = oc('#f6f1e8'); ctx.lineWidth = 1.4; for (const [x, y] of [[-12, -44], [4, -43], [-3, -35], [9, -36], [2, -28]]) { ctx.beginPath(); ctx.arc(x, y, 2.4, 0, TAU * .75); ctx.stroke(); } }),
+  collar() {
+    ctx.strokeStyle = P.line; ctx.lineWidth = 3; ctx.fillStyle = oc('#5f8f6a');
+    ctx.beginPath(); ctx.moveTo(-22, -50); ctx.quadraticCurveTo(0, -42, 22, -50); ctx.lineTo(22, -44); ctx.quadraticCurveTo(0, -36, -22, -44); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = oc('#e8c36d'); ctx.beginPath(); ctx.arc(0, -34, 4.6, 0, TAU); ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -40); ctx.lineTo(0, -38.6); ctx.stroke();
+  },
   hearts: () => bandana('#e8a0b4', () => { for (const [x, y] of [[-12, -44], [0, -42], [12, -44], [-5, -35], [7, -35], [2, -28]]) heart(ctx, x, y, 2.4, oc('#c64c5e')); }),
   stars: () => bandana('#5a7bb8', () => { ctx.fillStyle = oc('#f6f1e8'); for (const [x, y] of [[-13, -44], [0, -42], [13, -44], [-5, -35], [7, -35]]) star(ctx, x, y, 2.6); ctx.fillStyle = oc('#c64c45'); ctx.fillRect(-25, -48, 50, 2.5); }),
   scarf() {
@@ -1708,7 +1743,7 @@ function drawBelly(a) {              // on her back, head turned to gaze at you,
 
 function drawSleep(a) {              // curled up for a nap, chin on her paws
   const br = 1 + Math.sin(a.t * 1.7) * 0.03;
-  ctx.save(); ctx.translate(-30, -12); ctx.rotate(1.9); part(0, -8, 6, 13, P.fur, 6, .12, 40); shade(0, -13, 4, 4.5, P.patch, 5, .12, 41); ctx.restore();   // tail tucked round
+  ctx.save(); ctx.translate(-30, -12); ctx.rotate(1.9 + a.tw * Math.sin(a.t * 26) * 0.2); part(0, -8, 6, 13, P.fur, 6, .12, 40); shade(0, -13, 4, 4.5, P.patch, 5, .12, 41); ctx.restore();   // tail tucked round
   ctx.save(); ctx.translate(0, -2); ctx.scale(1, br); ctx.translate(0, 2);
   part(-2, -17, 34, 16, P.fur, 12, .07, 26);
   shade(-10, -24, 12, 6, P.patch, 5, .1, 28);
@@ -1733,7 +1768,7 @@ function drawSleep(a) {              // curled up for a nap, chin on her paws
 function drawPuppy(p) {
   const saved = P; if (p.pal) P = p.pal;                                  // visiting friends have their own coat
   const run = p.digT > 0 ? 0.9 : clamp(p.speed / 260, 0, 1), belly = p.pose === 'belly', sleep = p.pose === 'sleep';
-  const hat = p.outfit === false ? null : hol && hol.hat, neck = p.outfit === false ? null : hol && hol.neck;
+  const fit = p.outfit === false ? {} : p === pup ? outfitNow() : { hat: hol && hol.hat, neck: hol && hol.neck }, hat = fit.hat || null, neck = fit.neck || null;
   ctx.save(); ctx.translate(p.x, p.y);
   ctx.save(); ctx.scale(belly || sleep ? 1.25 : 1, 0.2);                 // soft shadow
   const r = 48 * p.s * (1 - Math.min(p.z, 120) / 300);
@@ -1758,7 +1793,7 @@ function drawPuppy(p) {
     const dead = p.deadT > 0;
     drawBelly({ kick: rub >= 0 ? Math.abs(Math.sin(rub * 4 * Math.PI)) : 0, wiggle: dead ? 0 : Math.sin(p.time * (rub >= 0 ? 7 : 2.3)) * (rub >= 0 ? 1.2 : 0.8),
                 happy: rub >= 0, wag: dead ? 0 : p.wag, blink, rub: dead ? -1 : rub, hat, dead });
-  } else if (sleep) drawSleep({ t: p.time, hat });
+  } else if (sleep) drawSleep({ t: p.time, hat, tw: p.dreamTwitch > 0 ? 1 : 0 });
   else
     drawFront({ wag: p.wag, wagAmp: p.wagAmp, tilt: p.tilt, perk: p.perk, blink, pet: p.petT > 0 ? 1 - p.petT / PET_TIME : -1, hat, neck,
                 chomp: p.chompT > 0 ? 1 - p.chompT / CHOMP_TIME : 0, pant: !p.held && !(p.yawnT > 0) && !(p.howlT > 0) && p.pant > 0.05 ? p.pant * (0.6 + 0.4 * Math.sin(p.time * 14)) : 0, held: p.held,
@@ -2527,7 +2562,7 @@ function fallAsleep() {
 }
 function wakeUp() {
   const p = pup; if (p.mode !== 'sleep') return;
-  p.mode = 'follow'; p.stayT = 1.1; p.perk = 1; p.vz = 180; p.calm = 0; lastInput = performance.now();
+  p.mode = 'follow'; p.stayT = 1.1; p.perk = 1; p.vz = 180; p.calm = 0; lastInput = performance.now(); p.dream = null; p.dreamIn = 4;
 }
 
 // ---- paw prints in sand and snow ----
@@ -2861,12 +2896,14 @@ function drawBone(g, s) {                                 // a little bone-shape
   for (const [x, y] of [[-4, -1], [2, 1], [6, -1]]) dot(g, x, y, .9, 'rgba(120,70,30,0.35)');
 }
 function drawThought(a, t) {
-  const w = a.want; if (!w || a.pose !== 'front' || a.mode !== 'follow') return;
+  const dream = a.mode === 'sleep' && a.pose === 'sleep' && a.dream;
+  const w = dream ? a.dream : a.want; if (!w || (!dream && (a.pose !== 'front' || a.mode !== 'follow'))) return;
   const k = clamp(w.t / .3, 0, 1) * clamp(w.life / .5, 0, 1), s = a.s / 1.9 * 1.3 * (0.85 + 0.15 * k);
-  const bob = Math.sin(t * 2) * 3 * s, cx = a.x - 68 * a.s, cy = a.y - 175 * a.s + bob;
-  ctx.save(); ctx.globalAlpha = k * 0.95;
-  ctx.fillStyle = 'rgba(255,252,245,0.95)'; ctx.strokeStyle = P.line; ctx.lineWidth = 2.2 * s;
-  for (const [dx, dy, r] of [[34, 52, 4], [24, 36, 6.5]]) { ctx.beginPath(); ctx.arc(cx + dx * s, cy + dy * s, r * s, 0, TAU); ctx.fill(); ctx.stroke(); }
+  const f = Math.sign(a.faceS) || 1, bob = Math.sin(t * (dream ? 1.2 : 2)) * 3 * s;
+  const cx = dream ? a.x - f * 18 * a.s : a.x - 68 * a.s, cy = dream ? a.y - 108 * a.s + bob : a.y - 175 * a.s + bob;
+  ctx.save(); ctx.globalAlpha = k * (dream ? 0.8 : 0.95);
+  ctx.fillStyle = dream ? 'rgba(236,236,255,0.95)' : 'rgba(255,252,245,0.95)'; ctx.strokeStyle = P.line; ctx.lineWidth = 2.2 * s;
+  for (const [dx, dy, r] of dream ? [[f * 36, 62, 3.5], [f * 26, 44, 5.5]] : [[34, 52, 4], [24, 36, 6.5]]) { ctx.beginPath(); ctx.arc(cx + dx * s, cy + dy * s, r * s, 0, TAU); ctx.fill(); ctx.stroke(); }
   ctx.beginPath();
   for (const [dx, dy, r] of [[-16, 2, 15], [0, -8, 17], [17, 0, 15], [8, 12, 13], [-9, 12, 13]]) { ctx.moveTo(cx + (dx + r) * s, cy + dy * s); ctx.arc(cx + dx * s, cy + dy * s, r * s, 0, TAU); }
   ctx.stroke(); ctx.fill();
@@ -3234,6 +3271,14 @@ function sandboxUpdate(dt, t) {
   }
   stepPrints(pup); if (friend) stepPrints(friend);
   if (pup.mode === 'sleep') {
+    const d = pup.dream;
+    if (d) { d.t += dt; d.life -= dt; if (d.life <= 0) { pup.dream = null; pup.dreamIn = 5 + Math.random() * 6; } }
+    else if ((pup.dreamIn = (pup.dreamIn ?? 4) - dt) <= 0) {
+      const ks = ['ball', 'treat', 'pet', 'bubbles'];
+      pup.dream = { kind: ks[Math.floor(Math.random() * ks.length)], t: 0, life: 5 };
+      if (Math.random() < .5) pup.dreamTwitch = 1.2;          // little dreaming paw twitches
+    }
+    if (pup.dreamTwitch > 0) pup.dreamTwitch -= dt;
     pup.zzzT -= dt;
     if (pup.zzzT <= 0) {
       pup.zzzT = 1.3; const f = Math.sign(pup.faceS) || 1;
@@ -3416,6 +3461,11 @@ function fillMenu() {
     }
     const tr = document.getElementById('treas');
     for (const [id, icon, label] of TREASURES) { const el = document.createElement('span'); el.dataset.id = id; el.dataset.icon = icon; el.dataset.label = label; tr.appendChild(el); }
+    const oc2 = document.getElementById('outfits');
+    for (const id in OUTFITS) {
+      const el = document.createElement('div'); el.className = 'chip'; el.dataset.id = id; el.textContent = `${OUTFITS[id].icon} ${OUTFITS[id].name}`;
+      el.addEventListener('click', () => { settings.outfit = id; save(); fillMenu(); }); oc2.appendChild(el);
+    }
     const cc = document.getElementById('coats');
     for (const id in COATS) {
       const el = document.createElement('div'); el.className = 'chip coat'; el.dataset.id = id;
@@ -3450,6 +3500,9 @@ function fillMenu() {
     : clock.mode === 'fast' ? `A whole day every ${Math.round(clock.cycle)} seconds · ${fmtHour(h)}` : `Pinned at ${fmtHour(h)} · Live follows your clock again`;
   if (moonAt(h)) document.getElementById('tSub').textContent += ` · ${moonName()}`;
   for (const c of document.querySelectorAll('#coats .chip')) c.classList.toggle('sel', c.dataset.id === coatId());
+  const oid = OUTFITS[settings.outfit] ? settings.outfit : 'auto';
+  for (const c of document.querySelectorAll('#outfits .chip')) c.classList.toggle('sel', c.dataset.id === oid);
+  document.getElementById('oSub').textContent = oid === 'auto' ? (hol && (hol.hat || hol.neck) ? `Dressed up for ${hol.name}` : 'She dresses up for holidays') : '';
   for (const c of document.querySelectorAll('#toys .chip')) c.classList.toggle('sel', c.dataset.id === toyId());
   const found = settings.found || {};
   for (const el of document.querySelectorAll('#treas span')) {
