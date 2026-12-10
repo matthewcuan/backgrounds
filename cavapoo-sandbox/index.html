@@ -3168,6 +3168,7 @@ function hideSpots() {
   return out;
 }
 const hiding = () => pup.task && pup.task.kind === 'hide';
+const HIDE_COUNT = 2.55;                                  // seconds of 3… 2… 1…
 function startHide() {
   if (pup.mode === 'sleep') wakeUp();
   if (pup.mode === 'belly') { pup.mode = 'follow'; pup.vz = 260; }
@@ -3180,12 +3181,13 @@ function startHide() {
   if (menuOpen) setMenu(false);
   const v = document.getElementById('veil'); v.classList.add('on');
   let n = 3; v.querySelector('b').textContent = n;
-  const tick = setInterval(() => { n--; if (n > 0) v.querySelector('b').textContent = n; else { clearInterval(tick); v.classList.remove('on'); } }, 850);
+  const tick = setInterval(() => { n--; if (n > 0) v.querySelector('b').textContent = n; else clearInterval(tick); }, HIDE_COUNT * 1000 / 3);
   veilTick = tick;
   return true;
 }
 let veilTick = 0;
-function endVeil() { clearInterval(veilTick); document.getElementById('veil').classList.remove('on'); }
+const veilEl = document.getElementById('veil');
+function endVeil() { clearInterval(veilTick); veilEl.classList.remove('on'); }
 function foundHer(byYou) {
   const p = pup, t = p.task; if (!hiding()) return;
   const secs = t.phase === 'hidden' ? t.t : 0;
@@ -3214,9 +3216,7 @@ function hideClick(x, y) {                     // true when the click was a gues
 TASKS.hide = function (p, t, dt) {
   t.t += dt;
   if (t.phase === 'go') {
-    if (Math.hypot(t.x - p.x, t.y - p.y) < 8 * p.s || t.t > 2.4) {
-      p.x = t.x; p.y = t.y; p.vx = p.vy = 0; t.phase = 'hidden'; t.t = 0;
-    }
+    if (t.t >= HIDE_COUNT) { p.x = t.x; p.y = t.y; p.vx = p.vy = 0; t.phase = 'hidden'; t.t = 0; endVeil(); }   // ready or not, here I come
     return { x: t.x, y: t.y, stop: 0, sp: 1300 * p.s, k: 6 };
   }
   if (t.edge) {                                                          // peek in every few seconds
@@ -3352,6 +3352,7 @@ TASKS.sniff = function (p, t, dt) {
 // ---- everything sandbox, once a frame ----
 function sandboxUpdate(dt, t) {
   simT = t;
+  if (veilEl.classList.contains('on') && !(hiding() && pup.task.phase === 'go')) endVeil();   // never leave the curtain down
   updateWeather(dt, t); updateBall(dt); updateTreats(dt); updateButterflies(dt, t); updateFriend(dt); updateShooting(dt); updateLaser(dt);
   updateBubbles(dt, t); updateBirds(dt, t); updatePuddles(dt); updateSurprises(dt); updateFx(dt); ambient(dt); noteSeen(dt);
   const pw = pup.want;
