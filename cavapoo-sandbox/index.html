@@ -64,6 +64,8 @@
   .btn.busy:hover { background: rgba(255,255,255,.07); }
   .btn.busy:active { transform: none; }
   .btn kbd, .help kbd { font: 9.5px/1 ui-monospace, monospace; opacity: .55; }
+  .bday { margin-top: 8px; font-size: 12px; opacity: .9; }
+  .bday input { font: inherit; color: inherit; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); border-radius: 7px; padding: 2px 6px; color-scheme: dark; }
   .trow { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
   .trow input[type=range] { flex: 1; accent-color: #e9b27c; height: 18px; margin: 0; }
   .trow .chip { flex: none; }
@@ -140,6 +142,7 @@
   </div>
   <div class="sec"><div class="label">Treasures <span id="tcount" style="letter-spacing:0"></span></div><div class="treas" id="treas"></div></div>
   <div class="sec"><div class="label">Friendship</div><div class="hearts" id="fhearts"></div><div class="stats" id="fstats"></div><div class="stats" id="ftoday"></div>
+    <div class="trow bday"><span>🎂 Birthday</span><input type="date" id="bday"><span class="linkish" id="bdayClear">clear</span></div>
     <span class="linkish" id="openHelp">Tricks &amp; shortcuts</span> &nbsp; <span class="linkish" id="resetAll">Reset progress</span></div>
 </div>
 <div id="toasts"></div>
@@ -1226,7 +1229,14 @@ const HOLIDAYS = [
     deco(g, w, h) { bunting(g, w, h, ['#e8c36d', '#dfe6ee', '#c9a6e8'], (g2, x, y, c) => { g2.strokeStyle = c; g2.lineWidth = 1.5; g2.beginPath(); g2.moveTo(x, y); for (let k = 1; k < 5; k++) g2.lineTo(x + (k % 2 ? 2 : -2), y + k * 3); g2.stroke(); }); },
     sky(g, t) { fireworks(g, t, ['255,211,107', '232,238,247', '255,160,200']); } },
 ];
-const holById = id => HOLIDAYS.find(x => x.id === id) || null;
+const BIRTHDAY = { id: 'birthday', icon: '🎂', when: 'today', hat: 'party', particles: 'confetti', cols: ['#e8c36d', '#e86b7e', '#7fa8ff', '#9fd18a', '#f2b6c8'],
+  get name() { return `${settings.name || 'Cavapoo'}’s birthday`; },
+  deco(g, w, h) { bunting(g, w, h, ['#e86b7e', '#e8c36d', '#7fa8ff', '#9fd18a', '#f2b6c8'], flag); } };
+function isBirthday(d = new Date()) {
+  const m = /^\d{4}-(\d\d)-(\d\d)$/.exec(settings.birthday || ''); if (!m) return false;
+  return d.getMonth() + 1 === +m[1] && d.getDate() === +m[2];
+}
+const holById = id => id === 'birthday' ? BIRTHDAY : HOLIDAYS.find(x => x.id === id) || null;
 const autoHoliday = (d = new Date()) => HOLIDAYS.find(x => x.active(d)) || null;
 
 // ---------- rendering a scene to layers ----------
@@ -1296,7 +1306,7 @@ function holidayNow() {
     if (settings.holAuto === (auto ? auto.id : null)) return settings.holiday === 'off' ? null : holById(settings.holiday);
     settings.holiday = 'auto'; save();
   }
-  return auto;
+  return isBirthday() ? BIRTHDAY : auto;                    // her birthday beats any other holiday
 }
 
 // ---------- scene state ----------
@@ -2006,6 +2016,8 @@ const ACH = [
   ['seek1', '🙈 Found her hiding', s => s.seeks >= 1],
   ['seek10', '🔎 Hide-and-seek champion (10 finds)', s => s.seeks >= 10],
   ['sniff10', '👃 A very curious nose (10 sniffs)', s => s.sniffs >= 10],
+  ['tcatch1', '🦴 Snapped a treat out of the air', s => s.treatCatches >= 1],
+  ['bday1', '🎂 Celebrated her birthday', s => s.birthdays >= 1],
   ['dead1', '😵 Played dead. Oscar-worthy', s => s.deads >= 1],
   ['moon1', '🌕 Howled at the full moon', s => s.moonHowls >= 1],
   ['streak3', '🔥 Three days in a row', s => s.bestStreak >= 3],
@@ -2294,7 +2306,7 @@ function dropTreat(x, y) {
   const [y0, y1] = bandY();
   x = x ?? clamp(pup.x + (Math.random() < .5 ? -1 : 1) * W * (0.12 + Math.random() * 0.15), W * 0.05, W * 0.95);
   y = y ?? lerp(y0, y1, 0.2 + Math.random() * 0.8);
-  treats.push({ x: clamp(x, W * .03, W * .97), y: clampBand(y), z: H * 0.75, vz: 0, rot: Math.random() * TAU, vr: (Math.random() - .5) * 8, landed: false });
+  treats.push({ x: clamp(x, W * .03, W * .97), y: clampBand(y), z: H * 0.75, vz: 0, rot: Math.random() * TAU, vr: (Math.random() - .5) * 8, landed: false, catchy: Math.random() < 0.55 });
   sfx('pop');
   if (pup.mode === 'belly') { pup.mode = 'follow'; pup.vz = 260; }
   if (pup.mode === 'follow' && (!pup.task || pup.task.kind !== 'treat')) { dropHeld(); pup.task = { kind: 'treat' }; }
@@ -2482,6 +2494,18 @@ const TASKS = {
     const pool = landed.length ? landed : treats;
     let best = pool[0], bd = Infinity;
     for (const x of pool) { const d = Math.hypot(x.x - p.x, x.y - p.y); if (d < bd) { bd = d; best = x; } }
+    if (!best.landed && best.catchy && best.vz < 0 && bd < 40 * p.s) {                  // snap it out of the air
+      const mouthZ = (p.z + 55) * p.s;
+      if (p.z <= 0 && best.z > 30 * p.s && best.z < 170 * p.s) p.vz = 480;
+      if (p.z > 8 && Math.abs(best.z - mouthZ) < 45 * p.s) {
+        treats.splice(treats.indexOf(best), 1);
+        p.chompT = CHOMP_TIME; sfx('crunch'); bump('treats'); bump('treatCatches');
+        toast('Snap! Caught it midair', 1500);
+        puff('crumb', p.x, p.y - (60 + p.z) * p.s, 8, { v: 70, spread: 2.2, g: 300, life: .8, s: p.s / 1.9 * 1.3 });
+        hearts(p.x, p.y - 125 * p.s, 2, p.s / 1.9 * 1.4);
+        return { x: p.x, y: p.y };
+      }
+    }
     if (best.landed && bd < 20 * p.s) {
       treats.splice(treats.indexOf(best), 1);
       p.chompT = CHOMP_TIME; sfx('crunch'); bump('treats');
@@ -3245,6 +3269,18 @@ function checkIn() {
   bump('days');
   if (settings.streak > 1) setTimeout(() => toast(`Day ${settings.streak} in a row with ${petName()} 🔥`, 3500), 2600);
 }
+function birthdayCheck() {
+  if (!isBirthday()) return;
+  const y = new Date().getFullYear(); if (settings.bdayGreeted === y) return;
+  settings.bdayGreeted = y; save();
+  const born = +(settings.birthday || '').slice(0, 4), age = y - born;
+  setTimeout(() => {
+    toast(`Happy birthday, ${petName()}! 🎂${age > 0 && age < 30 ? ` ${age} today` : ''}`, 4000);
+    if (pup.mode === 'sleep') wakeUp();
+    pup.vz = 480; bark('it’s my birthday!'); hearts(pup.x, pup.y - 130 * pup.s, 6, pup.s / 1.9 * 1.5); sfx('chime');
+    bump('birthdays');
+  }, 1500);
+}
 function greet() {
   const p = pup;
   if (p.mode === 'sleep') wakeUp();
@@ -3257,7 +3293,7 @@ function greet() {
 let awayAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { awayAt = Date.now(); settings.lastSeen = awayAt; save(); return; }
-  checkIn();
+  checkIn(); birthdayCheck();
   if (awayAt && Date.now() - awayAt > 10 * 60e3) setTimeout(greet, 400);
   awayAt = 0;
 });
@@ -3590,6 +3626,8 @@ function fillMenu() {
     : `Showing ${showing} · back to Auto when the next holiday starts`;
   // sandbox bits
   if (document.activeElement !== nameEl) nameEl.value = petName();
+  if (document.activeElement !== bdayEl) bdayEl.value = settings.birthday || '';
+  document.getElementById('bdayClear').style.visibility = settings.birthday ? 'visible' : 'hidden';
   for (const el of document.querySelectorAll('#btns .btn')) { const b = PLAY.find(x => x.id === el.dataset.id), why = b.why && b.why(); el.classList.toggle('busy', !!why); el.title = why || `${b.label} (${b.key})`; }
   const wPick = params.get('weather') && params.get('weather') !== 'auto' ? params.get('weather') : settings.weather;
   for (const c of document.querySelectorAll('#wchips .chip')) c.classList.toggle('sel', c.dataset.id === wPick);
@@ -3649,6 +3687,13 @@ document.getElementById('helpX').addEventListener('click', () => setHelp(false))
 document.getElementById('menuX').addEventListener('click', e => { e.stopPropagation(); setMenu(false); });
 nameEl.addEventListener('input', () => { settings.name = nameEl.value.replace(/\s+/g, ' ').trimStart().slice(0, 16); save(); fillStats(); });
 nameEl.addEventListener('blur', () => { settings.name = settings.name.trim() || 'Cavapoo'; nameEl.value = settings.name; save(); fillStats(); });
+const bdayEl = document.getElementById('bday');
+bdayEl.addEventListener('change', () => {
+  settings.birthday = /^\d{4}-\d\d-\d\d$/.test(bdayEl.value) ? bdayEl.value : ''; settings.bdayGreeted = 0; save();
+  lightHour = -1; birthdayCheck(); fillMenu();             // re-check holidays straight away
+});
+bdayEl.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') bdayEl.blur(); });
+document.getElementById('bdayClear').addEventListener('click', () => { settings.birthday = ''; bdayEl.value = ''; save(); lightHour = -1; fillMenu(); });
 nameEl.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') nameEl.blur(); });
 
 function hoverTarget(x, y) {                                   // what's under the cursor, for the hand cursor
@@ -3674,13 +3719,13 @@ addEventListener('pointermove', e => {
     inside = e.clientX > r.left - 24 && e.clientX < r.right + 24 && e.clientY > r.top - 24 && e.clientY < r.bottom + 24;
   }
   if (inside) { clearTimeout(closeTimer); closeTimer = 0; setMenu(true); }
-  else if (menuOpen && !closeTimer && document.activeElement !== nameEl) closeTimer = setTimeout(() => { closeTimer = 0; setMenu(false); }, 350);
+  else if (menuOpen && !closeTimer && document.activeElement !== nameEl && document.activeElement !== bdayEl) closeTimer = setTimeout(() => { closeTimer = 0; setMenu(false); }, 350);
 });
 
 // ---------- keyboard ----------
 const keys = new Set(), ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.target === nameEl) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target === nameEl || e.target === bdayEl) return;
   noteInput();
   if (ARROWS[e.key]) { keys.add(e.key); e.preventDefault(); if (pup.mode === 'sleep') wakeUp(); return; }
   if (e.key === 'Escape') { setHelp(false); setMenu(false); return; }
@@ -3800,7 +3845,7 @@ if (location.protocol.startsWith('http')) {
 resize();
 setWeatherKind(weatherWanted());
 requestAnimationFrame(frame);
-{ const away = settings.lastSeen ? Date.now() - settings.lastSeen : 0; checkIn(); settings.lastSeen = Date.now(); save(); if (away > 30 * 60e3) setTimeout(greet, 1800); }
+{ const away = settings.lastSeen ? Date.now() - settings.lastSeen : 0; checkIn(); birthdayCheck(); settings.lastSeen = Date.now(); save(); if (away > 30 * 60e3) setTimeout(greet, 1800); }
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 if (TOUCH) {                                               // say tap, not click, on phones and tablets
   document.querySelector('#help h2').textContent = 'Tricks';
