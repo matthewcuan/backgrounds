@@ -3057,6 +3057,8 @@ function drawRainbow() {
 
 // ---- ambient sound: birdsong by day, crickets at night, crackling fires, the train ----
 const amb = { bird: 2, cricket: 1, fire: .3, train: .6, wave: 3 };
+const LULLABY = [[7, .5], [7, .5], [10, 1], [7, .5], [7, .5], [10, 1.2], [7, .5], [10, .5], [15, .7], [14, .7], [12, 1], [12, .5], [5, .5], [7, .7], [9, .5], [5, .9], [0, 1.6],
+                 [5, .5], [5, .5], [12, 1], [9, .5], [5, .5], [7, 1], [10, .5], [7, .5], [10, .6], [9, .6], [5, 1.2], [3, .6], [2, 1.2], [0, 1.2], [null, 3]];
 function ambient(dt) {
   if (!settings.sound || !audio.ctx || audio.ctx.state !== 'running') return;
   const ac = audio.ctx, t0 = ac.currentTime, out = !scene.indoor, night = isNight(), dry = weather.amt < 0.2 && weather.kind !== 'snow';
@@ -3067,6 +3069,14 @@ function ambient(dt) {
     o.connect(g).connect(ac.destination); adsr(g, at, Math.min(.01, dur / 3), v, dur); o.start(at); o.stop(at + dur + .05);
   };
   amb.bird -= dt; amb.cricket -= dt; amb.fire -= dt; amb.train -= dt; amb.wave -= dt;
+  if (pup.mode === 'sleep') {                              // a soft music-box lullaby while she naps
+    amb.lull = (amb.lull ?? 2) - dt;
+    if (amb.lull <= 0) {
+      const tune = LULLABY[(amb.li = ((amb.li ?? -1) + 1) % LULLABY.length)];
+      amb.lull = tune[1];
+      if (tune[0] !== null) { const f = 523.25 * Math.pow(2, tune[0] / 12); tone(f, f * .998, t0, 1.1, .022, 'triangle'); tone(f * 2, f * 2, t0, .5, .006); }
+    }
+  } else { amb.lull = 2; amb.li = -1; }
   if (!night && dry && amb.bird <= 0) {
     amb.bird = 3 + Math.random() * 7;
     const base = 2400 + Math.random() * 1800, n = 2 + Math.floor(Math.random() * 4);
