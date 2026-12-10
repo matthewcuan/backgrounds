@@ -1546,9 +1546,9 @@ function furStrokes(arcs) {
   ctx.strokeStyle = P.line; ctx.lineWidth = STYLE.lw * 0.8; ctx.lineCap = 'round';
   for (const [x, y, r, a0, a1] of arcs) { ctx.beginPath(); ctx.arc(x, y, r, a0, a1); ctx.stroke(); }
 }
-function eye(x, y, r, closed) {
+function eye(x, y, r, closed, glint) {
   if (closed) { ctx.strokeStyle = P.line; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(x - r * 1.2, y); ctx.lineTo(x + r * 1.2, y); ctx.stroke(); }
-  else dot(ctx, x, y, r, P.line);
+  else { dot(ctx, x, y, r, P.line); if (glint) dot(ctx, x - r * .32, y - r * .36, r * .3, 'rgba(255,255,255,0.85)'); }
 }
 function nose(x, y, rx, ry) { ctx.fillStyle = P.line; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.fill(); }
 function happyEye(x, y) {                                               // closed, content eyes: ^ ^
@@ -1715,7 +1715,7 @@ function drawFront(a) {              // sitting, looking at you
     for (let i = 0; i <= 24; i++) { const an = i / 24 * TAU * 1.6 + a.dizzy * 9, r = i / 24 * 4.2; i ? ctx.lineTo(ex + Math.cos(an) * r, -72 + Math.sin(an) * r) : ctx.moveTo(ex, -72); }
     ctx.stroke();
   }
-  else { eye(-13, -72, 2.9, a.blink); eye(13, -72, 2.9, a.blink); }
+  else { const gx = a.gaze ? a.gaze[0] : 0, gy = a.gaze ? a.gaze[1] : 0; eye(-13 + gx, -72 + gy, 2.9, a.blink, true); eye(13 + gx, -72 + gy, 2.9, a.blink, true); }
   if (a.yawn > 0) {                                                      // a big sleepy yawn
     const o = Math.sin(Math.PI * clamp(a.yawn, 0, 1));
     ctx.fillStyle = oc('#6b3b3b'); ctx.strokeStyle = P.line; ctx.lineWidth = 2;
@@ -1793,6 +1793,15 @@ function drawSleep(a) {              // curled up for a nap, chin on her paws
   ctx.restore();
 }
 
+function gazeAt(p) {                                     // her eyes follow the cursor (or whatever she's watching)
+  let tx = mouse.x, ty = mouse.y;
+  if (ball.state === 'air' || ball.state === 'roll') { tx = ball.x; ty = ball.y - ball.z; }
+  if (tx === null || tx === undefined) return null;
+  const hx = p.x, hy = p.y - 72 * p.s, dx = tx - hx, dy = ty - hy, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / (160 * p.s));
+  const g = p.gz || (p.gz = [0, 0]), want = [dx / d * 1.4 * k * (Math.sign(p.faceS) || 1), dy / d * 1.1 * k];   // the front pose is mirrored when she faces left
+  g[0] += (want[0] - g[0]) * 0.2; g[1] += (want[1] - g[1]) * 0.2;
+  return g;
+}
 function drawPuppy(p) {
   const saved = P; if (p.pal) P = p.pal;                                  // visiting friends have their own coat
   const run = p.digT > 0 ? 0.9 : clamp(p.speed / 260, 0, 1), belly = p.pose === 'belly', sleep = p.pose === 'sleep';
@@ -1826,6 +1835,7 @@ function drawPuppy(p) {
   else
     drawFront({ wag: p.wag, wagAmp: p.wagAmp, tilt: p.tilt, perk: p.perk, blink, pet: p.petT > 0 ? 1 - p.petT / PET_TIME : -1, hat, neck,
                 chomp: p.chompT > 0 ? 1 - p.chompT / CHOMP_TIME : 0, pant: !p.held && !(p.yawnT > 0) && !(p.howlT > 0) && p.pant > 0.05 ? p.pant * (0.6 + 0.4 * Math.sin(p.time * 14)) : 0, held: p.held,
+                gaze: p === pup ? gazeAt(p) : null,
                 yawn: p.howlT > 0 ? 0.5 : p.yawnT > 0 ? 1 - p.yawnT / YAWN_TIME : 0, dizzy: p.dizzyT > 0 ? p.dizzyT : 0 });
   ctx.restore();
   P = saved;
