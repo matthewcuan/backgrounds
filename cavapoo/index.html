@@ -1726,6 +1726,23 @@ function frame(now) {
   drawParticles(t, dt);
 }
 
+// ---------- self-update ----------
+// When hosted, check every 10 minutes whether a new version was published and reload if so
+// (settings live in localStorage, so nothing is lost). Waits while the menu is open.
+if (location.protocol.startsWith('http')) {
+  let stamp = null;
+  const check = async () => {
+    try {
+      const r = await fetch(location.pathname + '?check=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
+      const s = r.ok && (r.headers.get('etag') || r.headers.get('last-modified'));
+      if (!s) return;
+      if (stamp === null) stamp = s;
+      else if (s !== stamp && !menuOpen) location.reload();
+    } catch (e) {}
+  };
+  check(); setInterval(check, 10 * 60 * 1000);
+}
+
 resize();
 requestAnimationFrame(frame);
 </script>
