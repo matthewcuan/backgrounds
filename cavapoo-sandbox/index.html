@@ -104,6 +104,10 @@
   .help td { padding: 3px 0; border-top: 1px solid rgba(255,255,255,.08); vertical-align: top; font-size: 12.5px; }
   .help td:first-child { width: 42%; opacity: .75; padding-right: 10px; }
   .help kbd { font-size: 11px; opacity: 1; padding: 1px 5px; border-radius: 5px; background: rgba(255,255,255,.12); }
+  @media (pointer: coarse) { .help .keys { display: none !important; } }
+  .help .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; margin-top: 6px; font-size: 12.5px; }
+  .help .keys div { padding: 3px 0; border-top: 1px solid rgba(255,255,255,.08); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .help .keys kbd { display: inline-block; min-width: 14px; text-align: center; margin-right: 7px; }
   .help .x { position: absolute; top: 12px; right: 14px; cursor: pointer; opacity: .6; font-size: 18px; line-height: 1; }
   .help .x:hover { opacity: 1; }
   canvas.hand { cursor: pointer; }
@@ -150,30 +154,32 @@
     <tr><td>Double-click the ground</td><td>Throw her ball there. Click the ball once she drops it to throw it again</td></tr>
     <tr><td>Click the night sky</td><td>Send a shooting star and make a wish</td></tr>
     <tr><td>Click things in the scene</td><td>They jiggle, and she trots over for a sniff</td></tr>
-    <tr><td><kbd>B</kbd></td><td>Throw the ball</td></tr>
-    <tr><td><kbd>T</kbd></td><td>Drop a treat</td></tr>
-    <tr><td><kbd>O</kbd></td><td>Blow bubbles for her to pop (click one to pop it yourself)</td></tr>
-    <tr><td><kbd>Z</kbd></td><td>Zoomies</td></tr>
-    <tr><td><kbd>C</kbd></td><td>Chase her tail</td></tr>
-    <tr><td><kbd>D</kbd></td><td>Dig for treasure (outdoors)</td></tr>
-    <tr><td><kbd>F</kbd></td><td>Invite a friend over</td></tr>
-    <tr><td><kbd>Y</kbd></td><td>Let a butterfly out</td></tr>
-    <tr><td><kbd>G</kbd></td><td>Hide and seek: she hides while you count, then click where she is</td></tr>
-    <tr><td><kbd>S</kbd></td><td>Speak</td></tr>
-    <tr><td><kbd>R</kbd></td><td>Roll over</td></tr>
-    <tr><td><kbd>Space</kbd></td><td>Hop</td></tr>
-    <tr><td><kbd>X</kbd></td><td>Play dead (click her to bring her back)</td></tr>
-    <tr><td><kbd>U</kbd></td><td>Howl (best under a full moon)</td></tr>
-    <tr><td><kbd>Q</kbd></td><td>Nap time / wake up</td></tr>
-    <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td><td>Walk her around</td></tr>
-    <tr><td><kbd>L</kbd></td><td>Laser pointer on / off</td></tr>
-    <tr><td><kbd>W</kbd></td><td>Next weather</td></tr>
-    <tr><td><kbd>N</kbd></td><td>Next scene</td></tr>
-    <tr><td><kbd>P</kbd></td><td>Save a snapshot</td></tr>
-    <tr><td><kbd>M</kbd></td><td>Open / close the menu (or hover the top-right corner)</td></tr>
-    <tr><td><kbd>H</kbd> or <kbd>?</kbd></td><td>This help</td></tr>
   </table>
-  <div class="rs" style="margin-top:10px">Pick a toy in the menu: ball, frisbee (she can catch it in the air), stick or squeaky duck. When a thought bubble pops up, she’s telling you what she’d like. If you leave her alone for a while she curls up for a nap; move the mouse to wake her.</div>
+  <div class="keys">
+    <div><kbd>B</kbd>Throw the ball</div>
+    <div><kbd>T</kbd>Drop a treat</div>
+    <div><kbd>O</kbd>Blow bubbles</div>
+    <div><kbd>Z</kbd>Zoomies</div>
+    <div><kbd>C</kbd>Chase her tail</div>
+    <div><kbd>D</kbd>Dig for treasure</div>
+    <div><kbd>F</kbd>Invite a friend</div>
+    <div><kbd>Y</kbd>Let a butterfly out</div>
+    <div><kbd>G</kbd>Hide and seek</div>
+    <div><kbd>S</kbd>Speak</div>
+    <div><kbd>R</kbd>Roll over</div>
+    <div><kbd>Space</kbd>Hop</div>
+    <div><kbd>X</kbd>Play dead</div>
+    <div><kbd>U</kbd>Howl at the moon</div>
+    <div><kbd>Q</kbd>Nap / wake up</div>
+    <div><kbd>L</kbd>Laser pointer</div>
+    <div><kbd>W</kbd>Next weather</div>
+    <div><kbd>N</kbd>Next scene</div>
+    <div><kbd>P</kbd>Snapshot</div>
+    <div><kbd>M</kbd>Menu</div>
+    <div><kbd>←→↑↓</kbd>Walk her around</div>
+    <div><kbd>H</kbd>This help</div>
+  </div>
+  <div class="rs" style="margin-top:10px">Hide and seek: she hides while you count, then click where you think she is. Pick a toy in the menu: ball, frisbee (she catches it in the air), stick or squeaky duck. A thought bubble means she’s telling you what she’d like. Leave her be and she naps; move the mouse to wake her.</div>
 </div>
 <script>
 // Cavapoo: an original sketch-style puppy follows the mouse through cozy scenes whose
@@ -3796,6 +3802,14 @@ setWeatherKind(weatherWanted());
 requestAnimationFrame(frame);
 { const away = settings.lastSeen ? Date.now() - settings.lastSeen : 0; checkIn(); settings.lastSeen = Date.now(); save(); if (away > 30 * 60e3) setTimeout(greet, 1800); }
 const TOUCH = matchMedia('(pointer: coarse)').matches;
+if (TOUCH) {                                               // say tap, not click, on phones and tablets
+  document.querySelector('#help h2').textContent = 'Tricks';
+  for (const el of document.querySelectorAll('#help td, #help .rs'))
+    el.textContent = el.textContent.replace('Move the mouse', 'Touch and drag').replace('She follows you around', 'She follows your finger').replace('move the mouse to wake her', 'tap her to wake her')
+      .replace(/Double-click/g, 'Double-tap').replace(/double-click/g, 'double-tap').replace(/Click/g, 'Tap').replace(/click/g, 'tap');
+  const hint = document.createElement('div'); hint.className = 'rs'; hint.style.marginTop = '8px'; hint.textContent = 'Everything else is in the menu: tap the top-right corner.';
+  document.getElementById('help').appendChild(hint);
+}
 if (!settings.hinted) { setTimeout(() => toast(TOUCH ? 'Double-tap to throw her ball · tap the top-right corner for toys' : 'Double-click to throw her ball · press H for tricks', 6000), 1200); settings.hinted = true; save(); }
 window.cavapoo = { pup, ball, get friend() { return friend; }, get treats() { return treats; }, get bflies() { return bflies; }, weather, clock, settings, laser,
                    get scene() { return scene.id; }, get fx() { return fx.length; }, throwBall, dropTreat, inviteFriend, addButterfly, startZoomies, fallAsleep, wakeUp,
