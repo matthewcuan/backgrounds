@@ -156,6 +156,7 @@
     <tr><td>Click her</td><td>Pat her head (or rub her belly when she rolls over)</td></tr>
     <tr><td>Double-click the ground</td><td>Throw her ball there. Click the ball once she drops it to throw it again</td></tr>
     <tr><td>Click the night sky</td><td>Send a shooting star and make a wish</td></tr>
+    <tr><td>Press and hold her while she carries a toy</td><td>Tug of war! Hold on to win it</td></tr>
     <tr><td>Click things in the scene</td><td>They jiggle, and she trots over for a sniff</td></tr>
   </table>
   <div class="keys">
@@ -1846,6 +1847,7 @@ canvas.addEventListener('pointerdown', e => {
     if (p.mode === 'sleep') { wakeUp(); return; }
     if (p.deadT > 0) { revive(); return; }
     if (p.mode === 'belly') { if (p.rubT <= 0) { p.rubT = RUB_TIME; p.rubs++; bump('rubs'); hearts(p.x, p.y - 70 * p.s, 3, p.s / 1.9 * 1.4); } }
+    else if (p.held && startTug()) {}
     else if (p.petT <= 0 && p.chompT <= 0 && p.shakeT <= 0) {
       if (p.task && p.task.kind !== 'friend') { dropHeld(); endTask(); }
       p.petT = PET_TIME; p.calm = 0; p.tiltP = 0; bump('pets'); hearts(p.x, p.y - 125 * p.s, 2, p.s / 1.9 * 1.4);
@@ -2018,6 +2020,7 @@ const ACH = [
   ['sniff10', '👃 A very curious nose (10 sniffs)', s => s.sniffs >= 10],
   ['tcatch1', '🦴 Snapped a treat out of the air', s => s.treatCatches >= 1],
   ['bday1', '🎂 Celebrated her birthday', s => s.birthdays >= 1],
+  ['tug1', '🪢 A game of tug of war', s => s.tugs >= 1],
   ['dead1', '😵 Played dead. Oscar-worthy', s => s.deads >= 1],
   ['moon1', '🌕 Howled at the full moon', s => s.moonHowls >= 1],
   ['streak3', '🔥 Three days in a row', s => s.bestStreak >= 3],
@@ -2128,6 +2131,12 @@ const SFX = {
     o.connect(lp).connect(g).connect(ac.destination);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06 * vol, t + 0.3); g.gain.setValueAtTime(0.06 * vol, t + 1.3); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.9);
     o.start(t); lfo.start(t); o.stop(t + 2); lfo.stop(t + 2);
+  },
+  growl(ac, t) {
+    const o = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain(), lp = ac.createBiquadFilter();
+    o.type = 'sawtooth'; o.frequency.value = 120; lp.type = 'lowpass'; lp.frequency.value = 600;
+    lfo.frequency.value = 22; lg.gain.value = 0.03; lfo.connect(lg).connect(g.gain);
+    o.connect(lp).connect(g).connect(ac.destination); adsr(g, t, 0.05, 0.07, 0.4); o.start(t); lfo.start(t); o.stop(t + 0.5); lfo.stop(t + 0.5);
   },
   snore(ac, t) {
     const n = noiseSrc(ac), lp = ac.createBiquadFilter(), g = ac.createGain(); lp.type = 'lowpass'; lp.frequency.value = 420;
@@ -3390,6 +3399,49 @@ TASKS.sniff = function (p, t, dt) {
   if (t.t - t.at > 1.6) { endTask(); p.stayT = 0.6; if (Math.random() < .4) hearts(p.x, p.y - 120 * p.s, 1, p.s / 1.9 * 1.3); return null; }
   return { x: p.x, y: p.y, stop: 1e9, face: t.x > p.x ? 1 : -1 };
 };
+
+// ---- tug of war: press and hold her while she has a toy ----
+const TUG_WIN = 2.2;
+function startTug() {
+  const p = pup; if (!p.held || p.mode !== 'follow' || friend) return false;
+  p.task = { kind: 'tug', t: 0, g: 0.35 }; p.petT = 0; sfx('squeak');
+  return true;
+}
+TASKS.tug = function (p, t, dt) {
+  t.t += dt;
+  if (!p.held) { endTask(); return null; }
+  if (t.t >= TUG_WIN) { tugEnd(true); return null; }
+  const mx = mouse.x ?? p.x, my = clampBand(mouse.y ?? p.y), dir = Math.sign(p.x - mx) || 1;
+  p.tilt = Math.sin(t.t * 17) * 0.2; p.tiltP = 0;                       // shaking her head, tugging hard
+  if ((t.g -= dt) <= 0) { t.g = 0.9 + Math.random() * 0.6; p.bark = 'grrr!'; p.barkT = p.barkMax = 0.7; sfx('growl'); }
+  return { x: mx + dir * 60 * p.s, y: my, stop: 4 * p.s, sp: 300 * p.s, k: 4 };
+};
+function tugEnd(youWon) {
+  const p = pup, t = p.task; if (!t || t.kind !== 'tug') return;
+  endTask(); p.tilt = 0;
+  if (t.t < 0.3) { dropHeld(); p.petT = PET_TIME; p.calm = 0; bump('pets'); hearts(p.x, p.y - 125 * p.s, 2, p.s / 1.9 * 1.4); return; }   // just a pat
+  bump('tugs');
+  if (youWon) {
+    p.held = null;
+    Object.assign(ball, { state: 'rest', x: clamp(mouse.x ?? p.x, 6, W - 6), y: clampBand(mouse.y ?? p.y), z: 0, vx: 0, vy: 0, vz: 0, inBand: true });
+    p.stayT = 1.2; bark('!'); p.want = { kind: 'ball', t: 0, life: 20 };
+    toast('You won! Now throw it for her', 1800);
+  } else {
+    bark('mine!');
+    const [y0, y1] = bandY(), pts = [];
+    for (let i = 0; i < 3; i++) pts.push({ x: clamp(p.x + (Math.random() - .5) * W * .5, W * .06, W * .94), y: lerp(y0, y1, Math.random()) });
+    p.task = { kind: 'prance', pts, left: 5 };
+  }
+}
+TASKS.prance = function (p, t, dt) {                         // a victory lap with the toy, then she drops it
+  t.left -= dt;
+  const q = t.pts[0];
+  if (!q || t.left <= 0 || !p.held) { endTask(); dropHeld(); p.stayT = 1; p.pant = 1; return null; }
+  if (Math.hypot(q.x - p.x, q.y - p.y) < 40 * p.s) { t.pts.shift(); if (p.z <= 0 && Math.random() < .5) p.vz = 300; }
+  return { x: q.x, y: q.y, stop: 0, sp: 640 * p.s, k: 4 };
+};
+addEventListener('pointerup', () => { if (pup.task && pup.task.kind === 'tug') tugEnd(false); });
+addEventListener('pointercancel', () => { if (pup.task && pup.task.kind === 'tug') tugEnd(false); });
 
 // ---- everything sandbox, once a frame ----
 function sandboxUpdate(dt, t) {
