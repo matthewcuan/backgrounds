@@ -2430,15 +2430,20 @@ function stepDog(a, tx, ty, stop, maxSp, dt, k = 4) {
 function updateFriend(dt) {
   const f = friend; if (!f) return;
   f.t += dt;
-  const p = pup, side = f.x < p.x ? -1 : 1;
+  const p = pup;
+  let side = f.x < p.x ? -1 : 1;
+  const room = d => { const x = p.x + side * d * p.s; return x > 30 && x < W - 30; };
+  if (f.state !== 'enter' && f.state !== 'leave' && !room(130)) side = -side;  // stand on the side with room, never off-screen
+  if (f.state !== 'enter' && f.state !== 'leave') f.x = clamp(f.x, 0, W);
+  const spot = d => clamp(p.x + side * d * p.s, 30, W - 30);
   if (f.state === 'enter') {
-    stepDog(f, p.x + side * 135 * p.s, p.y, 6 * f.s, 380 * f.s, dt);
-    if (Math.hypot(f.x - (p.x + side * 135 * p.s), f.y - p.y) < 30 * f.s || f.t > 12) {
+    stepDog(f, spot(135), p.y, 6 * f.s, 380 * f.s, dt);
+    if (Math.hypot(f.x - spot(135), f.y - p.y) < 30 * f.s || f.t > 12) {
       f.state = 'greet'; f.t = 0; bark('woof!'); setTimeout(() => friend && bark('woof!', friend), 450);
       hearts((f.x + p.x) / 2, p.y - 110 * p.s, 4); toast(`${f.name} the ${f.coatName.toLowerCase()} pup came to play!`);
     }
   } else if (f.state === 'greet') {
-    stepDog(f, f.x, f.y, 1000, 0, dt); f.face = -side;
+    stepDog(f, f.x, f.y, 1000, 0, dt); f.face = Math.sign(p.x - f.x) || -side;
     if (f.t > 3) {
       f.state = 'play'; f.t = 0; f.wps = [];
       const [y0, y1] = bandY();
@@ -2455,7 +2460,7 @@ function updateFriend(dt) {
       if (f.speed > 300 && Math.random() < dt * 8) puff('dust', f.x, f.y, 1, { v: 25, spread: 2 });
     }
   } else if (f.state === 'rest') {
-    stepDog(f, p.x + side * 130 * p.s, p.y, 20 * f.s, 300 * f.s, dt); if (f.speed < 30) f.face = -side;
+    stepDog(f, spot(130), p.y, 20 * f.s, 300 * f.s, dt); if (f.speed < 30) f.face = Math.sign(p.x - f.x) || -side;
     if (f.t > 4.5) { f.state = 'leave'; f.t = 0; f.exitX = f.x < W / 2 ? -90 : W + 90; hearts(f.x, f.y - 100 * f.s, 2); bark('bye!', f); }
   } else if (f.state === 'leave') {
     stepDog(f, f.exitX, f.y, 0, 400 * f.s, dt);
@@ -3494,7 +3499,7 @@ function sandboxSceneChanged() {
   if (pup.task && pup.task.kind === 'dig' && scene.indoor) endTask();
   if (ball.state !== 'none' && ball.state !== 'held') { ball.y = clampBand(ball.y); ball.x = clamp(ball.x, 6, W - 6); ball.inBand = true; }
   for (const tr of treats) { tr.y = clampBand(tr.y); tr.x = clamp(tr.x, 6, W - 6); }
-  if (friend) { friend.y = clampBand(friend.y); friend.s = depthS(friend.y); }
+  if (friend) { friend.y = clampBand(friend.y); friend.s = depthS(friend.y); if (friend.state !== 'enter' && friend.state !== 'leave') friend.x = clamp(friend.x, 20, W - 20); }
 }
 
 // ---- snapshot ----
