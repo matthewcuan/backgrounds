@@ -89,6 +89,10 @@
   @keyframes tout { to { opacity: 0; transform: translateY(-6px); } }
   #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 6; }
   #flash.go { animation: flash .5s ease-out; }
+  #veil { position: fixed; inset: 0; background: rgba(18,16,24,0.96); color: #f3ece2; display: flex; align-items: center; justify-content: center; text-align: center;
+          opacity: 0; pointer-events: none; transition: opacity .35s; z-index: 7; font: 15px/1.4 system-ui, sans-serif; }
+  #veil.on { opacity: 1; }
+  #veil span { display: block; font-size: 46px; }  #veil b { display: block; font-size: 64px; font-weight: 600; margin: 4px 0; }  #veil i { font-style: normal; opacity: .7; }
   @keyframes flash { 0% { opacity: .85; } 100% { opacity: 0; } }
   .help { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.97); width: min(440px, 90vw); max-height: 86vh; overflow-y: auto; box-sizing: border-box;
           padding: 18px 20px 16px; border-radius: 18px; background: rgba(36,30,27,.72); backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3);
@@ -135,6 +139,7 @@
 </div>
 <div id="toasts"></div>
 <div id="flash"></div>
+<div id="veil"><div><span>🙈</span><b>3</b><i>Counting… no peeking</i></div></div>
 <div class="help" id="help">
   <span class="x" id="helpX">×</span>
   <h2>Tricks &amp; shortcuts</h2>
@@ -151,9 +156,13 @@
     <tr><td><kbd>D</kbd></td><td>Dig for treasure (outdoors)</td></tr>
     <tr><td><kbd>F</kbd></td><td>Invite a friend over</td></tr>
     <tr><td><kbd>Y</kbd></td><td>Let a butterfly out</td></tr>
+    <tr><td><kbd>G</kbd></td><td>Hide and seek: she hides while you count, then click where she is</td></tr>
     <tr><td><kbd>S</kbd></td><td>Speak</td></tr>
     <tr><td><kbd>R</kbd></td><td>Roll over</td></tr>
     <tr><td><kbd>Space</kbd></td><td>Hop</td></tr>
+    <tr><td><kbd>X</kbd></td><td>Play dead (click her to bring her back)</td></tr>
+    <tr><td><kbd>U</kbd></td><td>Howl (best under a full moon)</td></tr>
+    <tr><td><kbd>Q</kbd></td><td>Nap time / wake up</td></tr>
     <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td><td>Walk her around</td></tr>
     <tr><td><kbd>L</kbd></td><td>Laser pointer on / off</td></tr>
     <tr><td><kbd>W</kbd></td><td>Next weather</td></tr>
@@ -1307,7 +1316,7 @@ const pup = { x: 0, y: 0, vx: 0, vy: 0, face: 1, faceS: 1, phase: 0, wag: 0, til
               mode: 'follow', bellyIn: params.has('belly') ? parseFloat(params.get('belly')) : 240 + Math.random() * 240,
               rubs: 0, rubsNeed: 1, rubT: 0, stayT: 0,
               task: null, held: null, chompT: 0, shakeT: 0, barkT: 0, bark: '', pant: 0, nextShake: 20, step: 0, wakeMove: 0,
-              digT: 0, dizzyT: 0, yawnT: 0, want: null };
+              digT: 0, dizzyT: 0, yawnT: 0, howlT: 0, deadT: 0, want: null };
 
 addEventListener('resize', resize);
 
@@ -1344,7 +1353,7 @@ function refreshLight(hour) {
   bgSky = r.sky; bgLand = r.land;
   items = []; freeBulbs = [];
   for (const pr of sceneProps(scene, W / RK, RH, hol))
-    items.push(pr.live ? { base: pr.base * RK, live: pr.live } : { base: pr.base * RK, ...renderProp(pr, RK * DPR, T) });
+    items.push(pr.live ? { base: pr.base * RK, live: pr.live, box: pr.box && pr.box.map(v => v * RK) } : { base: pr.base * RK, box: pr.box.map(v => v * RK), ...renderProp(pr, RK * DPR, T) });
   r.bulbs.forEach(([x, y, c, s, base], i) => {
     const b = { x: x * RK, y: y * RK, c, s, rgb: parse(c).slice(0, 3).join(','), ph: rand(i * 7.3) * TAU };
     if (base === undefined) freeBulbs.push(b); else items.push({ base: base * RK + 0.01, bulb: b });   // bulbs on a prop go with it
@@ -1683,7 +1692,11 @@ function drawBelly(a) {              // on her back, head turned to gaze at you,
   shade(13, 2, 9, 8.5, P.patch, 6, .08, 10);
   shade(-2, -20, 10, 5, P.patch, 6, .1, 11);
   furStrokes([[-8, -12, 7, 3.7, 4.9], [8, -14, 7, 4.4, 5.7]]);
-  if (a.happy) { happyEye(-13, 4); happyEye(13, 4); } else { eye(-13, 4, 2.9, a.blink); eye(13, 4, 2.9, a.blink); }
+  if (a.dead) {                                       // x_x
+    ctx.strokeStyle = P.line; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    for (const ex of [-13, 13]) { ctx.beginPath(); ctx.moveTo(ex - 4.2, 4); ctx.lineTo(ex + 4.2, 4); ctx.moveTo(ex, -0.2); ctx.lineTo(ex, 8.2); ctx.stroke(); }   // the head is turned ~45°, so a + reads as an x
+    ctx.fillStyle = oc('#e98a8f'); ctx.beginPath(); ctx.ellipse(4, 20, 3, 4.5, 0.3, 0, TAU); ctx.fill(); ctx.lineWidth = 1.4; ctx.stroke();
+  } else if (a.happy) { happyEye(-13, 4); happyEye(13, 4); } else { eye(-13, 4, 2.9, a.blink); eye(13, 4, 2.9, a.blink); }
   nose(0, 13, 4.8, 3.5);
   if (a.hat) drawHat(a.hat, 2, -22, 0.18, 1);
   ctx.restore();
@@ -1742,13 +1755,14 @@ function drawPuppy(p) {
     drawSide({ sw: Math.sin(p.phase) * 0.5 * run, bob: -Math.abs(Math.sin(p.phase)) * 3.5 * run, wag: p.wag, earFlop: Math.sin(p.phase * 2) * 0.15 * run, blink, hat, neck, held: p.held });
   else if (belly) {
     const rub = p.rubT > 0 ? 1 - p.rubT / RUB_TIME : -1;
-    drawBelly({ kick: rub >= 0 ? Math.abs(Math.sin(rub * 4 * Math.PI)) : 0, wiggle: Math.sin(p.time * (rub >= 0 ? 7 : 2.3)) * (rub >= 0 ? 1.2 : 0.8),
-                happy: rub >= 0, wag: p.wag, blink, rub, hat });
+    const dead = p.deadT > 0;
+    drawBelly({ kick: rub >= 0 ? Math.abs(Math.sin(rub * 4 * Math.PI)) : 0, wiggle: dead ? 0 : Math.sin(p.time * (rub >= 0 ? 7 : 2.3)) * (rub >= 0 ? 1.2 : 0.8),
+                happy: rub >= 0, wag: dead ? 0 : p.wag, blink, rub: dead ? -1 : rub, hat, dead });
   } else if (sleep) drawSleep({ t: p.time, hat });
   else
     drawFront({ wag: p.wag, wagAmp: p.wagAmp, tilt: p.tilt, perk: p.perk, blink, pet: p.petT > 0 ? 1 - p.petT / PET_TIME : -1, hat, neck,
-                chomp: p.chompT > 0 ? 1 - p.chompT / CHOMP_TIME : 0, pant: !p.held && !(p.yawnT > 0) && p.pant > 0.05 ? p.pant * (0.6 + 0.4 * Math.sin(p.time * 14)) : 0, held: p.held,
-                yawn: p.yawnT > 0 ? 1 - p.yawnT / YAWN_TIME : 0, dizzy: p.dizzyT > 0 ? p.dizzyT : 0 });
+                chomp: p.chompT > 0 ? 1 - p.chompT / CHOMP_TIME : 0, pant: !p.held && !(p.yawnT > 0) && !(p.howlT > 0) && p.pant > 0.05 ? p.pant * (0.6 + 0.4 * Math.sin(p.time * 14)) : 0, held: p.held,
+                yawn: p.howlT > 0 ? 0.5 : p.yawnT > 0 ? 1 - p.yawnT / YAWN_TIME : 0, dizzy: p.dizzyT > 0 ? p.dizzyT : 0 });
   ctx.restore();
   P = saved;
 }
@@ -1764,11 +1778,13 @@ canvas.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'mouse' && x > innerWidth - 90 && y < 70) { menuPinned = true; setMenu(true); return; }
   const dbl = now - lastDown.t < 380 && Math.hypot(x - lastDown.x, y - lastDown.y) < 40;
   lastDown.t = dbl ? 0 : now; lastDown.x = x; lastDown.y = y;
+  if (hiding()) { hideClick(x, y); return; }
   const onPup = p.mode === 'belly' ? Math.hypot(x - p.x, y - (p.y - 22 * p.s)) < 80 * p.s
               : p.mode === 'sleep' ? Math.hypot(x - p.x, y - (p.y - 25 * p.s)) < 80 * p.s
               : Math.hypot(x - p.x, y - (p.y - 60 * p.s - p.z * p.s)) < 75 * p.s;
   if (onPup) {
     if (p.mode === 'sleep') { wakeUp(); return; }
+    if (p.deadT > 0) { revive(); return; }
     if (p.mode === 'belly') { if (p.rubT <= 0) { p.rubT = RUB_TIME; p.rubs++; bump('rubs'); hearts(p.x, p.y - 70 * p.s, 3, p.s / 1.9 * 1.4); } }
     else if (p.petT <= 0 && p.chompT <= 0 && p.shakeT <= 0) {
       if (p.task && p.task.kind !== 'friend') { dropHeld(); endTask(); }
@@ -1824,6 +1840,9 @@ function update(dt) {
   if (p.digT > 0) { p.digT -= dt; p.phase += dt * 16; if (Math.random() < dt * 30) puff('dirt', p.x - p.face * 20 * p.s, p.y - 4 * p.s, 1, { a: p.face > 0 ? -2.4 : -0.7, spread: .8, v: 160 * p.s / 1.9, g: 700, life: .6, s: p.s / 1.9 * 1.4 }); }
   if (p.dizzyT > 0) p.dizzyT -= dt;
   if (p.yawnT > 0) p.yawnT -= dt;
+  if (p.howlT > 0) p.howlT -= dt;
+  if (p.mode !== 'belly') p.deadT = 0;
+  else if (p.deadT > 0) { p.deadT -= dt; if (p.deadT <= 0) revive(); }
   p.pant = Math.max(0, p.pant - dt / 7);
 
   // where she's heading: a task (fetch, treat, zoomies…), the laser dot, or the cursor
@@ -1845,7 +1864,8 @@ function update(dt) {
   }
   const k = Math.min(1, dt * (wantsBelly ? 7 : goal.k ?? 4));
   p.vx += (dvx - p.vx) * k; p.vy += (dvy - p.vy) * k;
-  p.x = clamp(p.x + p.vx * dt, 0, W);
+  const xm = p.task && p.task.kind === 'hide' && p.task.edge ? 140 * p.s : 0;
+  p.x = clamp(p.x + p.vx * dt, -xm, W + xm);
   if (!PARK) p.y = clamp(p.y + p.vy * dt, y0, y1);
 
   p.speed = Math.hypot(p.vx, p.vy) / p.s;
@@ -1931,11 +1951,18 @@ const ACH = [
   ['spin1', '💫 Chased her tail till she was dizzy', s => s.spins >= 1],
   ['granted1', '💭 Gave her exactly what she wanted', s => s.granted >= 1],
   ['rainbow1', '🌈 Saw a rainbow', s => s.rainbows >= 1],
+  ['seek1', '🙈 Found her hiding', s => s.seeks >= 1],
+  ['seek10', '🔎 Hide-and-seek champion (10 finds)', s => s.seeks >= 10],
+  ['dead1', '😵 Played dead. Oscar-worthy', s => s.deads >= 1],
+  ['moon1', '🌕 Howled at the full moon', s => s.moonHowls >= 1],
+  ['streak3', '🔥 Three days in a row', s => s.bestStreak >= 3],
+  ['streak7', '📅 A whole week together', s => s.bestStreak >= 7],
 ];
 const LEVELS = ['Just met', 'Acquaintances', 'Pals', 'Good friends', 'Best friends', 'Soulmates'];
 const LEVEL_AT = [6, 25, 60, 120, 240];
 const friendScore = s => (s.pets || 0) + 2 * (s.rubs || 0) + 2 * (s.fetches || 0) + 2 * (s.treats || 0) + 4 * (s.friends || 0) + (s.wishes || 0) + (s.naps || 0) + (s.zoomies || 0)
-                        + (s.bubbles || 0) / 3 + 2 * (s.digs || 0) + 3 * (s.granted || 0) + (s.spins || 0);
+                        + (s.bubbles || 0) / 3 + 2 * (s.digs || 0) + 3 * (s.granted || 0) + (s.spins || 0)
+                        + 2 * (s.seeks || 0) + 2 * (s.days || 0);
 const friendLevel = () => LEVEL_AT.filter(v => friendScore(settings.stats) >= v).length;
 function bump(key, n = 1) {
   const st = settings.stats, before = friendLevel();
@@ -2026,6 +2053,15 @@ const SFX = {
     const n = noiseSrc(ac), bp = ac.createBiquadFilter(), g = ac.createGain(); bp.type = 'bandpass'; bp.Q.value = 2;
     bp.frequency.setValueAtTime(500, t); bp.frequency.exponentialRampToValueAtTime(2500, t + 0.25);
     n.connect(bp).connect(g).connect(ac.destination); adsr(g, t, 0.05, 0.15, 0.25); n.start(t); n.stop(t + 0.35);
+  },
+  howl(ac, t, vol = 1) {
+    const o = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain(), lp = ac.createBiquadFilter();
+    o.type = 'sawtooth'; lp.type = 'lowpass'; lp.frequency.value = 1300;
+    o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(760, t + 0.45); o.frequency.setValueAtTime(760, t + 1.1); o.frequency.exponentialRampToValueAtTime(520, t + 1.8);
+    lfo.frequency.value = 5.5; lg.gain.value = 14; lfo.connect(lg).connect(o.frequency);
+    o.connect(lp).connect(g).connect(ac.destination);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06 * vol, t + 0.3); g.gain.setValueAtTime(0.06 * vol, t + 1.3); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.9);
+    o.start(t); lfo.start(t); o.stop(t + 2); lfo.stop(t + 2);
   },
   snore(ac, t) {
     const n = noiseSrc(ac), lp = ac.createBiquadFilter(), g = ac.createGain(); lp.type = 'lowpass'; lp.frequency.value = 420;
@@ -2477,7 +2513,7 @@ function startZoomies() {
 }
 function bark(text = 'woof!', who = pup) {
   if (who === pup && pup.mode === 'sleep') return;
-  who.bark = text; who.barkT = 1.1; if (who === pup) pup.perk = 1;
+  who.bark = text; who.barkT = who.barkMax = 1.1; if (who === pup) pup.perk = 1;
   if (text !== '!' && text !== '?') sfx('bark', 0, who === pup ? 1 : 0.82);
 }
 function rollOver() {
@@ -2685,7 +2721,7 @@ function drawLaser(t) {
 // ---- speech bubbles ----
 function drawBubble(a) {
   if (!(a.barkT > 0) || !a.bark) return;
-  const k = clamp(a.barkT / 0.15, 0, 1) * clamp((1.1 - a.barkT) / 0.1 + 0.4, 0, 1), s = a.s / 1.9;
+  const k = clamp(a.barkT / 0.15, 0, 1) * clamp(((a.barkMax || 1.1) - a.barkT) / 0.1 + 0.4, 0, 1), s = a.s / 1.9;
   const hx = a.x + (a.pose === 'side' ? a.faceS * 40 * a.s : 30 * a.s), hy = a.y - (a.pose === 'side' ? 110 : 128) * a.s - a.z * a.s;
   ctx.save(); ctx.translate(hx, hy); ctx.scale(s * (0.8 + 0.2 * k), s * (0.8 + 0.2 * k)); ctx.globalAlpha = Math.min(1, k * 1.2);
   ctx.font = '600 26px "Segoe UI", sans-serif'; const w = ctx.measureText(a.bark).width + 26;
@@ -2715,6 +2751,7 @@ function updateSurprises(dt) {
     const b = birds.find(x => x.state === 'ground');
     if (b && Math.random() < dt * 0.3) { p.task = { kind: 'stalk', bird: b, left: 12 }; return; }
   }
+  if (idleFor > 4 && isNight() && p.petT <= 0 && p.stayT <= 0 && !friend && Math.random() < dt * 0.05 && chaseFirefly()) return;
   if (p.pose === 'front' && p.calm > 3 && !p.want && !friend) { sur.want -= dt; if (sur.want <= 0) { sur.want = 50 + Math.random() * 70; wantSomething(); } }
   sur.idleTrick -= dt;
   if (sur.idleTrick <= 0) { sur.idleTrick = 150 + Math.random() * 200; if (idleFor > 6 && !friend) (Math.random() < .5 || scene.indoor ? startSpin : startDig)(); return; }
@@ -3009,10 +3046,186 @@ function drawBed() {
   ctx.restore();
 }
 
+// ---- hide and seek: she hides behind something big while you count ----
+function propCover(it, cx, y, s) {                 // how much of her body a prop would hide if she sat at (cx, y)
+  if (!it.c) return 0;
+  if (!it.alpha) { try { it.alpha = it.c.getContext('2d').getImageData(0, 0, it.c.width, it.c.height); } catch (e) { it.alpha = { data: [], width: 0, height: 0 }; } }
+  const a = it.alpha; let n = 0, hit = 0;
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
+    const X = Math.round((cx + (i / 7 - .5) * 76 * s) * DPR - it.x), Y = Math.round((y - 10 * s - j / 7 * 115 * s) * DPR - it.y);
+    n++; if (X >= 0 && Y >= 0 && X < a.width && Y < a.height && a.data[(Y * a.width + X) * 4 + 3] > 200) hit++;
+  }
+  return hit / n;
+}
+function hideSpots() {
+  const [y0, y1] = bandY(), out = [];
+  for (const it of items) {
+    if (!it.box || !it.c) continue;
+    const [bx0, by0, bx1] = it.box, y = clamp(it.base - 2, y0, y1), s = depthS(y);
+    if (it.base <= y || it.base - y > 40 * s || by0 > y - 80 * s) continue;   // she has to stand just behind its foot, and it has to be tall
+    let best = 0, bx = 0;
+    for (let cx = Math.max(40, bx0); cx <= Math.min(W - 40, bx1); cx += 8) { const c = propCover(it, cx, y, s); if (c > best) { best = c; bx = cx; } }
+    if (best >= 0.72) out.push({ x: bx, y, cover: best });
+  }
+  if (!out.length) {                                                    // nothing to hide behind: just off the edge, peeking
+    const y = clampBand(pup.y), s = depthS(y);
+    out.push({ x: -95 * s, y, edge: -1 }, { x: W + 95 * s, y, edge: 1 });
+  }
+  return out;
+}
+const hiding = () => pup.task && pup.task.kind === 'hide';
+function startHide() {
+  if (pup.mode === 'sleep') wakeUp();
+  if (pup.mode === 'belly') { pup.mode = 'follow'; pup.vz = 260; }
+  if (pup.mode !== 'follow' || friend) return false;
+  dropHeld();
+  const spots = hideSpots();
+  let far = spots.filter(q => Math.abs(q.x - pup.x) > W * .15); if (!far.length) far = spots;
+  const q = far[Math.floor(Math.random() * far.length)];
+  pup.task = { kind: 'hide', phase: 'go', x: q.x, y: q.y, edge: q.edge || 0, t: 0, miss: 0, peek: 0 };
+  if (menuOpen) setMenu(false);
+  const v = document.getElementById('veil'); v.classList.add('on');
+  let n = 3; v.querySelector('b').textContent = n;
+  const tick = setInterval(() => { n--; if (n > 0) v.querySelector('b').textContent = n; else { clearInterval(tick); v.classList.remove('on'); } }, 850);
+  veilTick = tick;
+  return true;
+}
+let veilTick = 0;
+function endVeil() { clearInterval(veilTick); document.getElementById('veil').classList.remove('on'); }
+function foundHer(byYou) {
+  const p = pup, t = p.task; if (!hiding()) return;
+  const secs = t.phase === 'hidden' ? t.t : 0;
+  endTask(); endVeil();
+  p.x = clamp(p.x, 20 * p.s, W - 20 * p.s); p.vz = 450; p.stayT = 1.4; p.vx = p.vy = 0;
+  bark(byYou ? 'you found me!' : 'here I am!');
+  hearts(p.x, p.y - 130 * p.s, byYou ? 5 : 2, p.s / 1.9 * 1.4);
+  if (byYou) {
+    const st = settings.stats, best = st.seekBest;
+    if (!best || secs < best) st.seekBest = Math.round(secs * 10) / 10;
+    toast(`Found ${petName()} in ${secs < 10 ? secs.toFixed(1) : Math.round(secs)}s${!best || secs < best ? ' · new best!' : ''}`, 2600);
+    bump('seeks');
+  } else toast(`${petName()} couldn’t wait any longer`, 2200);
+}
+function hideClick(x, y) {                     // true when the click was a guess
+  const p = pup, t = p.task;
+  if (t.phase !== 'hidden') { toast('No peeking!', 1200); return true; }
+  const hit = t.edge ? (t.edge < 0 ? x < 90 : x > W - 90) && Math.abs(y - (p.y - 45 * p.s)) < 130 * p.s
+                     : Math.hypot(x - p.x, y - (p.y - 50 * p.s)) < 85 * p.s;
+  if (hit) { foundHer(true); return true; }
+  t.miss++;
+  puff('dust', x, y, 5, { v: 40, spread: TAU, life: .5, s: 1.2 });
+  if (t.miss === 3 || t.miss === 6) toast(['Not there… listen for the wagging', 'Warmer… look behind things', 'Try the edges of the screen'][t.edge ? 2 : t.miss === 3 ? 0 : 1], 1800);
+  return true;
+}
+TASKS.hide = function (p, t, dt) {
+  t.t += dt;
+  if (t.phase === 'go') {
+    if (Math.hypot(t.x - p.x, t.y - p.y) < 8 * p.s || t.t > 2.4) {
+      p.x = t.x; p.y = t.y; p.vx = p.vy = 0; t.phase = 'hidden'; t.t = 0;
+    }
+    return { x: t.x, y: t.y, stop: 0, sp: 1300 * p.s, k: 6 };
+  }
+  if (t.edge) {                                                          // peek in every few seconds
+    t.peek -= dt; if (t.peek < -1.3) t.peek = 2.5 + Math.random() * 2.5;
+    const want = t.x + (t.peek < 0 ? -t.edge * 75 * p.s : 0);
+    p.x += (want - p.x) * Math.min(1, dt * 8);
+  } else if (t.t > 8 && Math.random() < dt * 0.6) {                       // a rustle now and then gives her away
+    puff('dust', p.x + (Math.random() - .5) * 60 * p.s, p.y - (40 + Math.random() * 50) * p.s, 2, { v: 30, spread: TAU, life: .6, s: p.s / 1.9 * 1.3 });
+  }
+  if (t.t > 45) { foundHer(false); return null; }
+  return { x: p.x, y: p.y, stop: 1e9 };
+};
+
+// ---- welcome back, and a daily visit streak ----
+function checkIn() {
+  const d = dayNumber(), st = settings.stats;
+  if (settings.lastDay === d) return;
+  settings.streak = settings.lastDay === d - 1 ? (settings.streak || 1) + 1 : 1;
+  settings.lastDay = d; st.bestStreak = Math.max(st.bestStreak || 0, settings.streak);
+  bump('days');
+  if (settings.streak > 1) setTimeout(() => toast(`Day ${settings.streak} in a row with ${petName()} 🔥`, 3500), 2600);
+}
+function greet() {
+  const p = pup;
+  if (p.mode === 'sleep') wakeUp();
+  if (p.mode !== 'follow' || p.task) return;
+  p.vz = 480; p.stayT = 1.6; p.pant = 1;
+  bark('you’re back!');
+  hearts(p.x, p.y - 130 * p.s, 5, p.s / 1.9 * 1.5);
+  toast(`${petName()} missed you ♥`, 2600);
+}
+let awayAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { awayAt = Date.now(); settings.lastSeen = awayAt; save(); return; }
+  checkIn();
+  if (awayAt && Date.now() - awayAt > 10 * 60e3) setTimeout(greet, 400);
+  awayAt = 0;
+});
+addEventListener('pagehide', () => { settings.lastSeen = Date.now(); save(); });
+let seenTick = 0;
+function noteSeen(dt) { seenTick += dt; if (seenTick > 60) { seenTick = 0; settings.lastSeen = Date.now(); save(); } }
+
+// ---- fireflies: on warm nights she tries to catch them ----
+TASKS.firefly = function (p, t, dt) {
+  t.left -= dt;
+  const f = t.fly;
+  if (t.left <= 0 || env.flies < 0.2 || !flies.includes(f)) { endTask(); p.stayT = 0.8; return null; }
+  const gy = clampBand(f.y + 30 * p.s), d = Math.hypot(f.x - p.x, gy - p.y);
+  if (d < 50 * p.s && p.z <= 0 && Math.random() < dt * 3) {
+    p.vz = 420;
+    f.x += (Math.random() < .5 ? -1 : 1) * W * (.08 + Math.random() * .1); f.y -= H * .05;   // zip! it gets away
+    puff('spark', p.x, p.y - 110 * p.s, 4, { v: 50, spread: TAU, life: .6, col: '#eaffa0' });
+  }
+  return { x: f.x, y: gy, stop: 14 * p.s, sp: 480 * p.s };
+};
+function chaseFirefly() {
+  if (!flies.length || scene.indoor || env.flies < 0.4) return false;
+  const [y0, y1] = bandY(), ok = flies.filter(f => f.x > 40 && f.x < W - 40 && f.y > y0 - H * .1 && f.y < y1);
+  if (!ok.length) return false;
+  pup.task = { kind: 'firefly', fly: ok[Math.floor(Math.random() * ok.length)], left: 10 };
+  return true;
+}
+
+// ---- more tricks: a nap on cue, playing dead, howling at the moon ----
+function napNow() {
+  const p = pup;
+  if (p.mode === 'sleep') { wakeUp(); return; }
+  if (p.mode === 'belly') { p.mode = 'follow'; p.deadT = 0; }
+  dropHeld(); endTask();
+  const bed = bedSpot();
+  if (bed && Math.hypot(bed.x - p.x, bed.y - p.y) > 10 * p.s) p.task = { kind: 'bed', moved: -1e4 };
+  else fallAsleep();
+  p.wakeGrace = performance.now() + 1500;               // moving the mouse off the menu shouldn't wake her straight away
+}
+function playDead() {
+  const p = pup;
+  if (p.mode === 'sleep') wakeUp();
+  if (p.mode !== 'follow') return;
+  dropHeld(); endTask();
+  p.mode = 'belly'; p.deadT = 2.8; p.rubs = 0; p.rubsNeed = 99; p.rubT = 0; p.vz = 200; p.petT = 0; p.stayT = 0;
+  puff('spark', p.x, p.y - 90 * p.s, 5, { v: 60, spread: TAU, life: .5, col: '#fff3c4' });
+}
+function revive() {
+  const p = pup; p.deadT = 0;
+  if (p.mode !== 'belly') return;
+  p.mode = 'follow'; p.vz = 380; p.stayT = 1.4; p.calm = 0; p.bellyIn = Math.max(p.bellyIn, 120);
+  bark('ta-da!'); hearts(p.x, p.y - 125 * p.s, 3, p.s / 1.9 * 1.4); bump('deads');
+}
+function howl() {
+  const p = pup;
+  if (p.mode === 'sleep') wakeUp();
+  if (p.mode === 'belly') { p.mode = 'follow'; p.deadT = 0; p.vz = 260; }
+  p.howlT = 2.2; p.yawnT = 0; p.stayT = Math.max(p.stayT, 2.2);
+  p.bark = 'awoooo~'; p.barkT = p.barkMax = 2.2; p.perk = 1; sfx('howl');
+  const moon = isNight() && !scene.indoor && moonLit() > 0.85;
+  bump(moon ? 'moonHowls' : 'howls');
+  if (isNight() && Math.random() < (moon ? 0.9 : 0.5)) setTimeout(() => { sfx('howl', 0, 0.35); toast('Somewhere far away, another dog howls back', 2600); }, 2400);
+}
+
 // ---- everything sandbox, once a frame ----
 function sandboxUpdate(dt, t) {
   updateWeather(dt, t); updateBall(dt); updateTreats(dt); updateButterflies(dt, t); updateFriend(dt); updateShooting(dt); updateLaser(dt);
-  updateBubbles(dt, t); updateBirds(dt, t); updatePuddles(dt); updateSurprises(dt); updateFx(dt); ambient(dt);
+  updateBubbles(dt, t); updateBirds(dt, t); updatePuddles(dt); updateSurprises(dt); updateFx(dt); ambient(dt); noteSeen(dt);
   const pw = pup.want;
   if (pw) { pw.t += dt; pw.life -= dt; if (pw.life <= 0 || pup.mode !== 'follow') pup.want = null; }
   if (!pup.task && pup.mode === 'follow' && !friend && !laser.on) {
@@ -3044,6 +3257,8 @@ function actors(t) {
 // keep things on the ground when the scene (and so the walkable band) changes
 function sandboxSceneChanged() {
   prints = []; fx = []; shooting = [];
+  if (hiding()) { endTask(); endVeil(); pup.x = clamp(pup.x, 0, W); }
+  if (pup.task && pup.task.kind === 'firefly') endTask();
   if (scene.indoor) { bflies = []; birds = []; }
   if (pup.task && pup.task.kind === 'dig' && scene.indoor) endTask();
   if (ball.state !== 'none' && ball.state !== 'held') { ball.y = clampBand(ball.y); ball.x = clamp(ball.x, 6, W - 6); ball.inBand = true; }
@@ -3083,7 +3298,7 @@ function setMenu(open) {
   if (open === menuOpen) return;
   clearTimeout(closeTimer); closeTimer = 0;
   menuOpen = open; menu.classList.toggle('open', open);
-  if (!open) { menuPinned = false; hoverBlock = true; if (document.activeElement && menu.contains(document.activeElement)) document.activeElement.blur(); }
+  if (!open) { menuPinned = false; hoverBlock = true; pup.wakeGrace = Math.max(pup.wakeGrace || 0, performance.now() + 1200); if (document.activeElement && menu.contains(document.activeElement)) document.activeElement.blur(); }
   if (open) fillMenu();
 }
 function setHelp(open) { helpEl.classList.toggle('open', open); if (open) setMenu(false); }
@@ -3117,13 +3332,17 @@ const PLAY = [
   { id: 'dig', icon: '🕳️', label: 'Dig', key: 'D', run: () => startDig(), why: () => withFriend() || (scene.indoor ? 'No digging indoors!' : pup.task && pup.task.kind === 'dig' ? 'She’s on it' : null) },
   { id: 'friend', icon: '🐶', label: 'Friend', key: 'F', run: () => inviteFriend(), why: () => friend ? `${friend.name} is already here` : null },
   { id: 'bfly', icon: '🦋', label: 'Butterfly', key: 'Y', run: () => addButterfly(), why: () => scene.indoor ? 'Butterflies only come out outdoors' : bflies.length >= 3 ? 'Three is plenty' : null },
+  { id: 'hide', icon: '🙈', label: 'Hide & seek', key: 'G', run: () => hiding() ? foundHer(false) : startHide(), why: () => hiding() ? null : withFriend() },
   { id: 'speak', icon: '💬', label: 'Speak', key: 'S', run: () => speak() },
   { id: 'roll', icon: '🙃', label: 'Roll over', key: 'R', run: () => rollOver(), why: () => withFriend() || (pup.mode === 'belly' ? 'She’s already belly up' : null) },
   { id: 'hop', icon: '⤴️', label: 'Hop', key: 'Space', run: () => hop() },
+  { id: 'dead', icon: '😵', label: 'Play dead', key: 'X', run: () => playDead(), why: () => withFriend() || (pup.deadT > 0 ? 'Very convincing' : null) },
+  { id: 'howl', icon: '🌕', label: 'Howl', key: 'U', run: () => howl(), why: () => pup.howlT > 0 ? 'Still howling' : null },
+  { id: 'nap', icon: '💤', label: 'Nap', key: 'Q', run: () => napNow(), why: () => withFriend() },
   { id: 'photo', icon: '📷', label: 'Snapshot', key: 'P', run: () => snapshot() },
 ];
 function play(id) {                                        // menu buttons and keys share this
-  const b = PLAY.find(x => x.id === id), why = b.why && b.why();
+  const b = PLAY.find(x => x.id === id), why = hiding() && id !== 'hide' && id !== 'photo' ? 'Shh… she’s hiding. Click where you think she is' : b.why && b.why();
   if (why) { toast(why, 1700); return; }
   b.run();
 }
@@ -3159,8 +3378,11 @@ function fillStats() {
   const lvl = friendLevel(), st = settings.stats, n = k => st[k] || 0;
   document.getElementById('fhearts').textContent = '♥'.repeat(lvl) + '♡'.repeat(5 - lvl) + '  ' + LEVELS[lvl];
   const bits = [[n('pets'), 'pat', 'pats'], [n('rubs'), 'belly rub', 'belly rubs'], [n('fetches'), 'fetch', 'fetches'], [n('treats'), 'treat', 'treats'],
-                [n('friends'), 'friend', 'friends'], [n('wishes'), 'wish', 'wishes'], [n('naps'), 'nap', 'naps']];
+                [n('friends'), 'friend', 'friends'], [n('wishes'), 'wish', 'wishes'], [n('naps'), 'nap', 'naps'], [n('seeks'), 'find', 'finds'],
+                [n('days'), 'day together', 'days together']];
   const shown = bits.filter(b => b[0] > 0).map(b => `${b[0]} ${b[0] === 1 ? b[1] : b[2]}`);
+  if ((settings.streak || 0) > 1) shown.push(`${settings.streak}-day streak 🔥`);
+  if (st.seekBest) shown.push(`fastest find ${st.seekBest}s`);
   document.getElementById('fstats').textContent = shown.length ? shown.join(' · ') : `Pat ${petName()}, throw her ball or drop a treat to get to know her.`;
 }
 function fillMenu() {
@@ -3284,7 +3506,7 @@ addEventListener('pointermove', e => {
   if (mouse.x === null && e.clientX === 0 && e.clientY === 0) return;   // a synthetic move some browsers send on load
   const dx = mouse.x === null ? 0 : e.clientX - mouse.x, dy = mouse.y === null ? 0 : e.clientY - mouse.y, moved = Math.hypot(dx, dy);
   mouse.x = e.clientX; mouse.y = e.clientY; noteInput();
-  if (pup.mode === 'sleep') { pup.wakeMove += moved; if (pup.wakeMove > 140) wakeUp(); }
+  if (pup.mode === 'sleep' && !menuOpen && performance.now() > (pup.wakeGrace || 0)) { pup.wakeMove += moved; if (pup.wakeMove > 140) wakeUp(); }
   if (pup.task && (pup.task.kind === 'chase' || pup.task.kind === 'stalk' || pup.task.kind === 'bed')) { pup.task.moved = (pup.task.moved || 0) + moved; if (pup.task.moved > 80) { endTask(); } }
   if (e.target === canvas) canvas.classList.toggle('hand', !laser.on && hoverTarget(e.clientX, e.clientY));
   if (e.pointerType !== 'mouse' || menuPinned) return;
@@ -3310,7 +3532,11 @@ addEventListener('keydown', e => {
   const k = e.key === ' ' ? 'space' : e.key.toLowerCase();
   const act = {
     b: () => play('fetch'),
-    t: () => { const why = PLAY.find(x => x.id === 'treat').why(); if (why) toast(why, 1700); else dropTreat(mouse.x ?? undefined, mouse.y ?? undefined); },
+    t: () => { const why = hiding() ? 'Shh… she’s hiding. Click where you think she is' : PLAY.find(x => x.id === 'treat').why(); if (why) toast(why, 1700); else dropTreat(mouse.x ?? undefined, mouse.y ?? undefined); },
+    g: () => play('hide'),
+    x: () => play('dead'),
+    u: () => play('howl'),
+    q: () => play('nap'),
     o: () => play('bubbles'),
     c: () => play('spin'),
     d: () => play('dig'),
@@ -3319,7 +3545,7 @@ addEventListener('keydown', e => {
     y: () => play('bfly'),
     s: () => play('speak'),
     r: () => play('roll'),
-    space: () => hop(),
+    space: () => { if (!hiding()) hop(); },
     l: () => { setLaser(!laser.on); toast(laser.on ? 'Laser pointer on' : 'Laser pointer off', 1300); },
     w: () => cycleWeather(),
     n: () => nextScene(),
@@ -3417,11 +3643,12 @@ if (location.protocol.startsWith('http')) {
 resize();
 setWeatherKind(weatherWanted());
 requestAnimationFrame(frame);
+{ const away = settings.lastSeen ? Date.now() - settings.lastSeen : 0; checkIn(); settings.lastSeen = Date.now(); save(); if (away > 30 * 60e3) setTimeout(greet, 1800); }
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 if (!settings.hinted) { setTimeout(() => toast(TOUCH ? 'Double-tap to throw her ball · tap the top-right corner for toys' : 'Double-click to throw her ball · press H for tricks', 6000), 1200); settings.hinted = true; save(); }
 window.cavapoo = { pup, ball, get friend() { return friend; }, get treats() { return treats; }, get bflies() { return bflies; }, weather, clock, settings, laser,
                    get scene() { return scene.id; }, get fx() { return fx.length; }, throwBall, dropTreat, inviteFriend, addButterfly, startZoomies, fallAsleep, wakeUp,
-                   blowBubbles, startSpin, startDig, wantSomething, addBird, get birds() { return birds; }, puddles, bedSpot, get bubbles() { return bubbles; }, get prints() { return prints; } };
+                   blowBubbles, startSpin, startDig, wantSomething, addBird, get birds() { return birds; }, puddles, bedSpot, get bubbles() { return bubbles; }, get prints() { return prints; }, startHide, foundHer, hideSpots, hiding, greet, checkIn, chaseFirefly, get items() { return items; } };
 </script>
 </body>
 </html>
