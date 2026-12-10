@@ -135,7 +135,7 @@
     <div class="row" id="rowSurprise"><div><div class="rt">Surprises</div><div class="rs">Butterflies, visiting friends, zoomies, shooting stars</div></div><div class="switch" id="swSurprise"></div></div>
   </div>
   <div class="sec"><div class="label">Treasures <span id="tcount" style="letter-spacing:0"></span></div><div class="treas" id="treas"></div></div>
-  <div class="sec"><div class="label">Friendship</div><div class="hearts" id="fhearts"></div><div class="stats" id="fstats"></div>
+  <div class="sec"><div class="label">Friendship</div><div class="hearts" id="fhearts"></div><div class="stats" id="fstats"></div><div class="stats" id="ftoday"></div>
     <span class="linkish" id="openHelp">Tricks &amp; shortcuts</span> &nbsp; <span class="linkish" id="resetAll">Reset progress</span></div>
 </div>
 <div id="toasts"></div>
@@ -2002,6 +2002,7 @@ const friendLevel = () => LEVEL_AT.filter(v => friendScore(settings.stats) >= v)
 function bump(key, n = 1) {
   const st = settings.stats, before = friendLevel();
   st[key] = (st[key] || 0) + n;
+  const d = dayNumber(); if (!settings.today || settings.today.day !== d) settings.today = { day: d }; settings.today[key] = (settings.today[key] || 0) + n;
   grantWant(key);
   for (const [id, text, test] of ACH) if (!settings.ach.includes(id) && test(st)) { settings.ach.push(id); toast(text); sfx('chime'); }
   const after = friendLevel();
@@ -2450,7 +2451,9 @@ const TASKS = {
     }
     const hx = mouse.x ?? W / 2, hy = clampBand(mouse.y ?? H);
     if (Math.hypot(hx - p.x, hy - p.y) < 48 * p.s) {
-      dropHeld(); endTask(); p.stayT = 1.6; bump('fetches'); hearts(p.x, p.y - 120 * p.s, 3, p.s / 1.9 * 1.4); sfx('squeak');
+      dropHeld(); endTask(); p.stayT = 1.6; sfx('squeak');
+      if (t.bringing) { bark('!'); pup.want = { kind: 'ball', t: 0, life: 25 }; }       // brought it to you: your turn to throw
+      else { bump('fetches'); hearts(p.x, p.y - 120 * p.s, 3, p.s / 1.9 * 1.4); }
       return null;
     }
     return { x: hx, y: hy, stop: 34 * p.s, sp: 460 * p.s };
@@ -2787,6 +2790,9 @@ function updateSurprises(dt) {
     if (b && Math.random() < dt * 0.3) { p.task = { kind: 'stalk', bird: b, left: 12 }; return; }
   }
   if (idleFor > 4 && isNight() && p.petT <= 0 && p.stayT <= 0 && !friend && Math.random() < dt * 0.05 && chaseFirefly()) return;
+  if (idleFor > 10 && idleFor < 120 && ball.state === 'rest' && !friend && p.petT <= 0 && Math.hypot(ball.x - p.x, ball.y - p.y) > 120 * p.s && Math.random() < dt * 0.04) {
+    p.task = { kind: 'fetch', phase: 'get', bringing: true }; return;   // bored: she brings you her toy
+  }
   if (p.pose === 'front' && p.calm > 3 && !p.want && !friend) { sur.want -= dt; if (sur.want <= 0) { sur.want = 50 + Math.random() * 70; wantSomething(); } }
   sur.idleTrick -= dt;
   if (sur.idleTrick <= 0) { sur.idleTrick = 150 + Math.random() * 200; if (idleFor > 6 && !friend) (Math.random() < .5 || scene.indoor ? startSpin : startDig)(); return; }
@@ -3428,6 +3434,11 @@ function fillStats() {
   const shown = bits.filter(b => b[0] > 0).map(b => `${b[0]} ${b[0] === 1 ? b[1] : b[2]}`);
   if ((settings.streak || 0) > 1) shown.push(`${settings.streak}-day streak 🔥`);
   if (st.seekBest) shown.push(`fastest find ${st.seekBest}s`);
+  const td = settings.today && settings.today.day === dayNumber() ? settings.today : {}, tn = k => td[k] || 0;
+  const today = [[tn('fetches'), 'fetch', 'fetches'], [tn('treats'), 'treat', 'treats'], [tn('pets') + tn('rubs'), 'cuddle', 'cuddles'], [tn('naps'), 'nap', 'naps'],
+                 [tn('zoomies'), 'zoomie', 'zoomies'], [tn('digs'), 'dig', 'digs'], [tn('seeks'), 'game of hide and seek', 'games of hide and seek'], [tn('bubbles'), 'bubble popped', 'bubbles popped']]
+                .filter(b => b[0] > 0).map(b => `${b[0]} ${b[0] === 1 ? b[1] : b[2]}`);
+  document.getElementById('ftoday').textContent = today.length ? `Today: ${today.join(', ')}` : '';
   document.getElementById('fstats').textContent = shown.length ? shown.join(' · ') : `Pat ${petName()}, throw her ball or drop a treat to get to know her.`;
 }
 function fillMenu() {
