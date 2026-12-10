@@ -2605,10 +2605,12 @@ function drawPrints() {
 }
 
 // ---- weather ----
-const WEATHERS = [['auto', 'Auto'], ['clear', '☀ Clear'], ['rain', '☂ Rain'], ['storm', '⚡ Storm'], ['snow', '❄ Snow']];
-const weather = { kind: 'clear', amt: 0, wind: 0, drops: [], flash: 0, bolt: null, nextBolt: 4, sawBolt: false, afterRain: false, rainbow: params.get('rainbow') === '1' ? 1 : 0 };
+const WEATHERS = [['auto', 'Auto'], ['clear', '☀ Clear'], ['rain', '☂ Rain'], ['storm', '⚡ Storm'], ['snow', '❄ Snow'], ['fog', '≋ Fog']];
+const weather = { kind: 'clear', fog: 0, amt: 0, wind: 0, drops: [], flash: 0, bolt: null, nextBolt: 4, sawBolt: false, afterRain: false, rainbow: params.get('rainbow') === '1' ? 1 : 0 };
 function autoWeather() {
   const block = Math.floor(dayNumber() * 8 + currentHour(performance.now()) / 3), r = rand(block * 1.37 + 0.5), winter = seasonNow() === 'winter';
+  const h = currentHour(performance.now());
+  if (h >= 5 && h < 10 && r > 0.6 && r < 0.72) return 'fog';             // misty mornings
   return r < 0.72 ? 'clear' : r < 0.9 ? (winter ? 'snow' : 'rain') : (winter ? 'snow' : 'storm');
 }
 function weatherWanted() {
@@ -2628,6 +2630,8 @@ function updateWeather(dt, t) {
   weather.amt += (wet - weather.amt) * Math.min(1, dt * 0.8);
   weather.wind += ((weather.kind === 'storm' ? 1 : weather.kind === 'rain' ? .3 : 0) - weather.wind) * Math.min(1, dt * .5);
   if (weather.amt < 0.01 && !wet) weather.amt = 0;
+  weather.fog += ((weather.kind === 'fog' ? 1 : 0) - weather.fog) * Math.min(1, dt * 0.4);
+  if (weather.fog < 0.005 && weather.kind !== 'fog') weather.fog = 0;
   if (weather.afterRain && weather.amt < 0.35) { weather.afterRain = false; if (T.sun && T.sun.warm < .9) { weather.rainbow = 1; bump('rainbows'); } }
   if (weather.rainbow > 0) weather.rainbow = Math.max(0, weather.rainbow - dt / 150);
   // raindrops
@@ -2690,6 +2694,41 @@ function drawRain() {
   ctx.strokeStyle = `rgba(205,220,240,${(0.32 * Math.min(1, weather.amt)).toFixed(3)})`; ctx.lineWidth = Math.max(1, RK / 5); ctx.beginPath();
   for (const d of weather.drops) { ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - slant * L * d.l * 2, d.y - L * d.l * 2); }
   ctx.stroke(); ctx.restore();
+}
+const fogTex = {};
+function fogTexture(night) {                             // soft banks of mist, tileable left to right
+  const key = `${night ? 'n' : 'd'}${W}x${H}`;
+  if (fogTex[key]) return fogTex[key];
+  for (const k in fogTex) delete fogTex[k];
+  const w = Math.max(1, Math.ceil(W / 3)), h = Math.max(1, Math.ceil(H / 3)), c = mk(w, h), g = c.getContext('2d'), col = night ? '110,120,150' : '236,238,242';
+  for (let i = 0; i < 46; i++) {
+    const x = rand(i * 3.1) * w, y = h * (0.35 + rand(i * 7.7) * 0.6), r = h * (0.12 + rand(i * 1.9) * 0.22), a = 0.25 + rand(i * 5.3) * 0.35;
+    for (const dx of [-w, 0, w]) {
+      const gr = g.createRadialGradient(x + dx, y, 0, x + dx, y, r); gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = gr; g.save(); g.translate(x + dx, y); g.scale(2.4, 1); g.translate(-(x + dx), -y); g.fillRect(x + dx - r, y - r, r * 2, r * 2); g.restore();
+    }
+  }
+  return fogTex[key] = c;
+}
+let fogFrame = null;
+function drawFog(t) {                                    // one soft bank behind her; built small, drawn once
+  if (!(weather.fog > 0.01)) return;
+  const night = isNight(), tex = fogTexture(night), f = weather.fog * (night ? 0.6 : 1), w = tex.width, h = tex.height;
+  if (!fogFrame || fogFrame.width !== w || fogFrame.height !== h) fogFrame = mk(w, h);
+  const g = fogFrame.getContext('2d'), hz = scene.walk[0] * h, c = night ? '52,60,88' : '226,229,235';
+  g.clearRect(0, 0, w, h);
+  const gr = g.createLinearGradient(0, hz - h * .35, 0, h);
+  gr.addColorStop(0, `rgba(${c},0)`); gr.addColorStop(0.05, `rgba(${c},0.18)`); gr.addColorStop(0.42, `rgba(${c},0.4)`); gr.addColorStop(1, `rgba(${c},0.08)`);
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (const [sp, a, dy] of [[0.012, 0.6, 0], [0.022, 0.4, h * .08]]) {
+    const off = (t * w * sp) % w;
+    g.globalAlpha = a; g.drawImage(tex, -off, dy); g.drawImage(tex, w - off, dy);
+  }
+  g.globalAlpha = 1;
+  const sy = Math.max(0, Math.floor(hz - h * .36));                      // nothing above the band where the mist sits
+  const m = g.createLinearGradient(0, sy, 0, sy + h * .2); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(1, 'rgba(0,0,0,1)');
+  g.globalCompositeOperation = 'destination-in'; g.fillStyle = m; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
+  ctx.save(); clipOutside(); ctx.globalAlpha = f; ctx.drawImage(fogFrame, 0, sy, w, h - sy, 0, sy * H / h, W, H - sy * H / h); ctx.restore();
 }
 function drawWeatherFront() {
   if (scene.indoor) { if (weather.flash > 0) { ctx.fillStyle = `rgba(225,232,255,${(0.12 * weather.flash).toFixed(3)})`; ctx.fillRect(0, 0, W, H); } return; }
@@ -3406,7 +3445,7 @@ function setWeather(id) {
   params.delete('weather'); settings.weather = id; save(); setWeatherKind(weatherWanted()); fillMenu();
 }
 function cycleWeather() {
-  const order = ['clear', 'rain', 'storm', 'snow'], i = order.indexOf(weather.kind);
+  const order = ['clear', 'rain', 'storm', 'snow', 'fog'], i = order.indexOf(weather.kind);
   setWeather(order[(i + 1) % order.length]);
   toast(`Weather: ${WEATHERS.find(w => w[0] === weather.kind)[1]}`, 1600);
 }
@@ -3502,7 +3541,7 @@ function fillMenu() {
   const wPick = params.get('weather') && params.get('weather') !== 'auto' ? params.get('weather') : settings.weather;
   for (const c of document.querySelectorAll('#wchips .chip')) c.classList.toggle('sel', c.dataset.id === wPick);
   const wName = WEATHERS.find(w => w[0] === weather.kind)[1].replace(/^\S+ /, '').toLowerCase();
-  document.getElementById('wSub').textContent = wPick === 'auto' ? `Changes every few hours · now: ${wName}` : `Staying ${wName === 'storm' ? 'stormy' : wName === 'rain' ? 'rainy' : wName === 'snow' ? 'snowy' : 'clear'}`;
+  document.getElementById('wSub').textContent = wPick === 'auto' ? `Changes every few hours · now: ${wName}` : `Staying ${wName === 'storm' ? 'stormy' : wName === 'rain' ? 'rainy' : wName === 'snow' ? 'snowy' : wName === 'fog' ? 'foggy' : 'clear'}`;
   const h = currentHour(performance.now());
   if (!(document.activeElement === slider && clock.mode === 'fixed')) slider.value = h.toFixed(2);
   document.getElementById('tlive').classList.toggle('sel', clock.mode === 'live');
@@ -3663,6 +3702,7 @@ function frame(now) {
   if (freeBulbs.length) drawBulbs(freeBulbs, t);
   drawPuddles(t);
   drawPrints();
+  drawFog(t);
   drawFx(true);
   // grass tufts, props, her and everything else on the ground, back to front
   let ti = 0, pi = 0;
