@@ -64,6 +64,9 @@
   .btn.busy:hover { background: rgba(255,255,255,.07); }
   .btn.busy:active { transform: none; }
   .btn kbd, .help kbd { font: 9.5px/1 ui-monospace, monospace; opacity: .55; }
+  .quest { margin-top: 7px; font-size: 12px; padding: 6px 9px; border-radius: 9px; background: rgba(255,255,255,.07); }
+  .quest.done { background: rgba(140,200,140,.16); }
+  .quest progress { width: 100%; height: 5px; margin-top: 5px; accent-color: #e9b27c; display: block; }
   .bday { margin-top: 8px; font-size: 12px; opacity: .9; }
   .bday input { font: inherit; color: inherit; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); border-radius: 7px; padding: 2px 6px; color-scheme: dark; }
   .trow { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
@@ -141,7 +144,7 @@
     <div class="row" id="rowSurprise"><div><div class="rt">Surprises</div><div class="rs">Butterflies, visiting friends, zoomies, shooting stars</div></div><div class="switch" id="swSurprise"></div></div>
   </div>
   <div class="sec"><div class="label">Treasures <span id="tcount" style="letter-spacing:0"></span></div><div class="treas" id="treas"></div></div>
-  <div class="sec"><div class="label">Friendship</div><div class="hearts" id="fhearts"></div><div class="stats" id="fstats"></div><div class="stats" id="ftoday"></div>
+  <div class="sec"><div class="label">Friendship</div><div class="hearts" id="fhearts"></div><div class="stats" id="fstats"></div><div class="stats" id="ftoday"></div><div class="quest" id="fquest"></div>
     <div class="trow bday"><span>🎂 Birthday</span><input type="date" id="bday"><span class="linkish" id="bdayClear">clear</span></div>
     <span class="linkish" id="openHelp">Tricks &amp; shortcuts</span> &nbsp; <span class="linkish" id="resetAll">Reset progress</span></div>
 </div>
@@ -2021,6 +2024,8 @@ const ACH = [
   ['tcatch1', '🦴 Snapped a treat out of the air', s => s.treatCatches >= 1],
   ['bday1', '🎂 Celebrated her birthday', s => s.birthdays >= 1],
   ['tug1', '🪢 A game of tug of war', s => s.tugs >= 1],
+  ['quest1', '☆ Finished a daily goal', s => s.quests >= 1],
+  ['quest7', '★ Seven daily goals done', s => s.quests >= 7],
   ['dead1', '😵 Played dead. Oscar-worthy', s => s.deads >= 1],
   ['moon1', '🌕 Howled at the full moon', s => s.moonHowls >= 1],
   ['streak3', '🔥 Three days in a row', s => s.bestStreak >= 3],
@@ -2032,10 +2037,22 @@ const friendScore = s => (s.pets || 0) + 2 * (s.rubs || 0) + 2 * (s.fetches || 0
                         + (s.bubbles || 0) / 3 + 2 * (s.digs || 0) + 3 * (s.granted || 0) + (s.spins || 0)
                         + 2 * (s.seeks || 0) + 2 * (s.days || 0);
 const friendLevel = () => LEVEL_AT.filter(v => friendScore(settings.stats) >= v).length;
+// one small goal a day, the same all day
+const QUESTS = [['fetches', 5, 'Play fetch 5 times'], ['treats', 3, 'Share 3 treats'], ['pets', 12, 'Give her 12 head pats'], ['bubbles', 10, 'Pop 10 bubbles together'],
+                ['seeks', 2, 'Play hide and seek twice', 'Hide & seek is in the menu, or press G'], ['tugs', 2, 'Play tug of war twice', 'Press and hold her while she carries a toy'],
+                ['sniffs', 4, 'Let her sniff 4 things', 'Click things in an outdoor scene'], ['rubs', 3, 'Give 3 belly rubs', 'Roll over is in the menu, or press R'],
+                ['spins', 2, 'Make her chase her tail twice'], ['zoomies', 2, 'Two rounds of zoomies']];
+const coarse = () => matchMedia('(pointer: coarse)').matches;
+const questToday = () => QUESTS[Math.floor(rand(dayNumber() * 3.7 + 1.3) * QUESTS.length)];
 function bump(key, n = 1) {
   const st = settings.stats, before = friendLevel();
   st[key] = (st[key] || 0) + n;
   const d = dayNumber(); if (!settings.today || settings.today.day !== d) settings.today = { day: d }; settings.today[key] = (settings.today[key] || 0) + n;
+  const q = questToday();
+  if (key === q[0] && !settings.today.quest && settings.today[key] >= q[1]) {
+    settings.today.quest = 1; st.quests = (st.quests || 0) + 1;
+    setTimeout(() => { toast(`Today’s goal done: ${q[2].toLowerCase()} ✓`, 3200); sfx('chime'); hearts(pup.x, pup.y - 130 * pup.s, 6, pup.s / 1.9 * 1.5); }, 600);
+  }
   grantWant(key);
   for (const [id, text, test] of ACH) if (!settings.ach.includes(id) && test(st)) { settings.ach.push(id); toast(text); sfx('chime'); }
   const after = friendLevel();
@@ -3624,6 +3641,9 @@ function fillStats() {
                  [tn('zoomies'), 'zoomie', 'zoomies'], [tn('digs'), 'dig', 'digs'], [tn('seeks'), 'game of hide and seek', 'games of hide and seek'], [tn('bubbles'), 'bubble popped', 'bubbles popped']]
                 .filter(b => b[0] > 0).map(b => `${b[0]} ${b[0] === 1 ? b[1] : b[2]}`);
   document.getElementById('ftoday').textContent = today.length ? `Today: ${today.join(', ')}` : '';
+  const q = questToday(), qv = Math.min(q[1], tn(q[0])), qd = !!td.quest, qe = document.getElementById('fquest');
+  qe.classList.toggle('done', qd);
+  qe.innerHTML = `${qd ? '✓' : '☆'} <b>Today’s goal:</b> ${q[2]} <span style="opacity:.6">(${qv}/${q[1]})</span>${q[3] && !qd ? `<div style="opacity:.55;margin-top:2px">${coarse() ? q[3].replace(/, or press \w/, '').replace('Click', 'Tap') : q[3]}</div>` : ''}<progress max="${q[1]}" value="${qv}"></progress>`;
   document.getElementById('fstats').textContent = shown.length ? shown.join(' · ') : `Pat ${petName()}, throw her ball or drop a treat to get to know her.`;
 }
 function fillMenu() {
