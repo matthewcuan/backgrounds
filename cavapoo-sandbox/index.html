@@ -60,6 +60,7 @@
   .btn i { display: block; font-style: normal; font-size: 17px; margin-bottom: 2px; }
   .btn:hover { background: rgba(255,255,255,.15); }
   .btn:active { transform: scale(.95); }
+  .btn.on { background: rgba(255,214,150,.22); border-color: rgba(255,214,150,.5); }
   .btn.busy { opacity: .42; cursor: default; }
   .btn.busy:hover { background: rgba(255,255,255,.07); }
   .btn.busy:active { transform: none; }
@@ -159,6 +160,7 @@
     <tr><td>Click her</td><td>Pat her head (or rub her belly when she rolls over)</td></tr>
     <tr><td>Double-click the ground</td><td>Throw her ball there. Click the ball once she drops it to throw it again</td></tr>
     <tr><td>Click the night sky</td><td>Send a shooting star and make a wish</td></tr>
+    <tr><td>Right-click</td><td>Sit and stay. She’ll wait through a throw or a treat until you right-click again</td></tr>
     <tr><td>Press and hold her while she carries a toy</td><td>Tug of war! Hold on to win it</td></tr>
     <tr><td>Click things in the scene</td><td>They jiggle, and she trots over for a sniff</td></tr>
   </table>
@@ -184,6 +186,7 @@
     <div><kbd>P</kbd>Snapshot</div>
     <div><kbd>M</kbd>Menu</div>
     <div><kbd>←→↑↓</kbd>Walk her around</div>
+    <div><kbd>K</kbd>Sit and stay</div>
     <div><kbd>H</kbd>This help</div>
   </div>
   <div class="rs" style="margin-top:10px">Hide and seek: she hides while you count, then click where you think she is. Pick a toy in the menu: ball, frisbee (she catches it in the air), stick or squeaky duck. A thought bubble means she’s telling you what she’d like. Leave her be and she naps; move the mouse to wake her.</div>
@@ -1846,6 +1849,7 @@ function drawPuppy(p) {
 // click the night sky for a shooting star, double-click the ground to throw the ball there.
 const lastDown = { t: 0, x: 0, y: 0 };
 canvas.addEventListener('pointerdown', e => {
+  if (e.button > 0) return;                              // right-click is sit/stay (contextmenu)
   const p = pup, x = e.clientX, y = e.clientY, now = performance.now();
   noteInput(); mouse.x = x; mouse.y = y;
   if (menuPinned && menuOpen) { setMenu(false); return; }
@@ -1896,7 +1900,7 @@ function update(dt) {
 
   // every few minutes she stops following and flops over for belly rubs
   const busy = p.task || friend || p.chompT > 0 || p.shakeT > 0;
-  if (p.mode === 'follow' && p.petT <= 0 && p.stayT <= 0 && !busy && !laser.on) p.bellyIn -= dt;
+  if (p.mode === 'follow' && p.petT <= 0 && p.stayT <= 0 && !busy && !laser.on && !p.stay) p.bellyIn -= dt;
   const wantsBelly = p.mode === 'follow' && p.bellyIn <= 0 && !p.task;
   if (wantsBelly && p.speed < 40 && p.z <= 0) {
     dropHeld(); p.mode = 'belly'; p.rubs = 0; p.rubsNeed = 1 + Math.floor(Math.random() * 3); p.rubT = 0; p.vz = 260;
@@ -1926,7 +1930,9 @@ function update(dt) {
   // where she's heading: a task (fetch, treat, zoomies…), the laser dot, or the cursor
   const free = p.mode === 'follow' && !wantsBelly && p.petT <= 0 && p.stayT <= 0 && p.chompT <= 0 && p.shakeT <= 0 && !(p.digT > 0);
   let goal = null;
-  if (p.task && free) goal = TASKS[p.task.kind](p, p.task, dt);
+  if (p.stay && p.mode !== 'follow') p.stay = null;
+  if (p.stay) { goal = { x: p.x, y: p.y, stop: 1e9 }; if (p.task) stayWaitHint(); }   // sitting, staying, waiting for OK
+  else if (p.task && free) goal = TASKS[p.task.kind](p, p.task, dt);
   if (!goal && !p.task) {
     if (laser.on && mouse.x !== null) goal = { x: mouse.x, y: mouse.y, stop: 6 * p.s, sp: 700 * p.s, k: 6 };
     else goal = { x: PARK ? p.x : mouse.x ?? p.x, y: PARK ? p.y : mouse.y ?? p.y };
@@ -2038,6 +2044,7 @@ const ACH = [
   ['quest1', '☆ Finished a daily goal', s => s.quests >= 1],
   ['quest7', '★ Seven daily goals done', s => s.quests >= 7],
   ['leaf1', '🍂 Jumped in a leaf pile', s => s.leafJumps >= 1],
+  ['stay1', '✋ Good stay!', s => s.stays >= 1],
   ['dead1', '😵 Played dead. Oscar-worthy', s => s.deads >= 1],
   ['moon1', '🌕 Howled at the full moon', s => s.moonHowls >= 1],
   ['streak3', '🔥 Three days in a row', s => s.bestStreak >= 3],
@@ -2906,7 +2913,7 @@ function updateSurprises(dt) {
     sur.bf -= dt; if (sur.bf <= 0) { addButterfly(); sur.bf = 50 + Math.random() * 90; }
     sur.bird -= dt; if (sur.bird <= 0) { addBird(); if (Math.random() < .4) setTimeout(addBird, 700); sur.bird = 40 + Math.random() * 80; }
   }
-  if (p.mode !== 'follow' || p.task || laser.on) return;
+  if (p.mode !== 'follow' || p.task || laser.on || p.stay) return;
   if (idleFor > 4 && bflies.length && p.petT <= 0 && p.stayT <= 0) {      // she gets distracted by a butterfly when you're not playing
     const b = bflies.find(x => !x.leaving);
     if (b && Math.random() < dt * 0.4) { p.task = { kind: 'chase', bf: b, left: 9 }; return; }
@@ -3430,7 +3437,7 @@ function pokeProp(it, x, y) {
   it.wob0 = simT; sfx('pop');
   puff('dust', x, y, 4, { v: 50, spread: TAU, life: .5, s: 1.1 });
   const p = pup;
-  if (p.mode !== 'follow' || friend || (p.task && p.task.kind !== 'sniff')) return;
+  if (p.mode !== 'follow' || friend || p.stay || (p.task && p.task.kind !== 'sniff')) return;
   const [y0, y1] = bandY(), gy = clamp(it.base + 6 * depthS(clamp(it.base, y0, y1)), y0, y1);
   dropHeld();
   p.task = { kind: 'sniff', x: clamp(x, 20, W - 20), y: gy, t: 0, it };
@@ -3549,6 +3556,41 @@ TASKS.leaves = function (p, t, dt) {
   }
   endTask(); return null;
 };
+
+// ---- sit and stay: right-click (or the Stay button); right-click again to release her ----
+const WAITS = ['fetch', 'treat', 'bubbles', 'photo', 'speak', 'stay', 'bfly', 'howl'];   // commands she waits through
+function stayWhy() { return hiding() ? 'Shh… she’s hiding' : withFriend(); }
+function sitStay() {
+  const p = pup, why = stayWhy();
+  if (why) { toast(why, 1500); return; }
+  if (p.stay) { releaseStay(true); return; }
+  if (p.mode === 'sleep') wakeUp();
+  if (p.mode === 'belly') { p.mode = 'follow'; p.deadT = 0; p.vz = 220; }
+  if (p.mode !== 'follow') return;
+  if (p.task && !['fetch', 'treat', 'bubbles'].includes(p.task.kind)) { dropHeld(); endTask(); }
+  p.stay = { t0: performance.now(), waited: false };
+  p.vx *= 0.2; p.vy *= 0.2; p.perk = 1; p.calm = 0;
+  p.bark = 'sit!'; p.barkT = p.barkMax = 0.9;
+  const n = settings.stayHints || 0;
+  toast(n < 3 ? (coarse() ? 'Sit… stay. Tap Stay again to let her go' : 'Sit… stay. Right-click again to let her go') : 'Stay', n < 3 ? 2600 : 1100);
+  if (n < 3) { settings.stayHints = n + 1; save(); }
+}
+function releaseStay(cheer) {
+  const p = pup, st = p.stay; if (!st) return;
+  p.stay = null;
+  if (!cheer) return;
+  const secs = (performance.now() - st.t0) / 1000;
+  p.vz = 380; p.calm = 0; bark('okay!'); hearts(p.x, p.y - 125 * p.s, 2, p.s / 1.9 * 1.4);
+  if (secs >= 5 || st.waited) bump('stays');
+}
+function stayWaitHint() {                       // a fetch or treat while she stays: she waits, eyes on it
+  const st = pup.stay; if (!st || st.waited) return;
+  st.waited = true;
+  setTimeout(() => { if (pup.stay) toast(coarse() ? 'She’s waiting for your OK… tap Stay to release her' : 'She’s waiting for your OK… right-click to release her', 2400); }, 500);
+}
+let lastPtr = 'mouse';
+canvas.addEventListener('pointerdown', e => { lastPtr = e.pointerType; }, true);
+canvas.addEventListener('contextmenu', e => { e.preventDefault(); if (lastPtr === 'touch' || lastPtr === 'pen') return; noteInput(); if (menuPinned && menuOpen) { setMenu(false); return; } sitStay(); });
 
 // ---- everything sandbox, once a frame ----
 function sandboxUpdate(dt, t) {
@@ -3678,7 +3720,7 @@ const PLAY = [
   { id: 'hide', icon: '🙈', label: 'Hide & seek', key: 'G', run: () => hiding() ? foundHer(false) : startHide(), why: () => hiding() ? null : withFriend() },
   { id: 'speak', icon: '💬', label: 'Speak', key: 'S', run: () => speak() },
   { id: 'roll', icon: '🙃', label: 'Roll over', key: 'R', run: () => rollOver(), why: () => withFriend() || (pup.mode === 'belly' ? 'She’s already belly up' : null) },
-  { id: 'hop', icon: '⤴️', label: 'Hop', key: 'Space', run: () => hop() },
+  { id: 'stay', icon: '✋', label: 'Stay', key: 'K', run: () => sitStay(), why: () => pup.stay ? null : stayWhy() },
   { id: 'dead', icon: '😵', label: 'Play dead', key: 'X', run: () => playDead(), why: () => withFriend() || (pup.deadT > 0 ? 'Very convincing' : null) },
   { id: 'howl', icon: '🌕', label: 'Howl', key: 'U', run: () => howl(), why: () => pup.howlT > 0 ? 'Still howling' : null },
   { id: 'nap', icon: '💤', label: 'Nap', key: 'Q', run: () => napNow(), why: () => withFriend() },
@@ -3687,6 +3729,7 @@ const PLAY = [
 function play(id) {                                        // menu buttons and keys share this
   const b = PLAY.find(x => x.id === id), why = hiding() && id !== 'hide' && id !== 'photo' ? 'Shh… she’s hiding. Click where you think she is' : b.why && b.why();
   if (why) { toast(why, 1700); return; }
+  if (pup.stay && !WAITS.includes(id)) releaseStay(false);   // a new command: she breaks the stay to do it
   b.run();
 }
 function coatSwatch(c) { return `linear-gradient(90deg, ${c.fur} 0 50%, ${c.patch} 50% 100%)`; }
@@ -3795,7 +3838,7 @@ function fillMenu() {
   if (document.activeElement !== nameEl) nameEl.value = petName();
   if (document.activeElement !== bdayEl) bdayEl.value = settings.birthday || '';
   document.getElementById('bdayClear').style.visibility = settings.birthday ? 'visible' : 'hidden';
-  for (const el of document.querySelectorAll('#btns .btn')) { const b = PLAY.find(x => x.id === el.dataset.id), why = b.why && b.why(); el.classList.toggle('busy', !!why); el.title = why || `${b.label} (${b.key})`; }
+  for (const el of document.querySelectorAll('#btns .btn')) { const b = PLAY.find(x => x.id === el.dataset.id), why = b.why && b.why(); el.classList.toggle('busy', !!why); el.classList.toggle('on', b.id === 'stay' && !!pup.stay); el.title = why || `${b.label} (${b.key})`; }
   const wPick = params.get('weather') && params.get('weather') !== 'auto' ? params.get('weather') : settings.weather;
   for (const c of document.querySelectorAll('#wchips .chip')) c.classList.toggle('sel', c.dataset.id === wPick);
   const wName = WEATHERS.find(w => w[0] === weather.kind)[1].replace(/^\S+ /, '').toLowerCase();
@@ -3894,7 +3937,7 @@ const keys = new Set(), ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], Arrow
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.target === nameEl || e.target === bdayEl) return;
   noteInput();
-  if (ARROWS[e.key]) { keys.add(e.key); e.preventDefault(); if (pup.mode === 'sleep') wakeUp(); return; }
+  if (ARROWS[e.key]) { keys.add(e.key); e.preventDefault(); if (pup.mode === 'sleep') wakeUp(); releaseStay(false); return; }
   if (e.key === 'Escape') { setHelp(false); setMenu(false); return; }
   if (e.repeat) return;
   const k = e.key === ' ' ? 'space' : e.key.toLowerCase();
@@ -3913,7 +3956,8 @@ addEventListener('keydown', e => {
     y: () => play('bfly'),
     s: () => play('speak'),
     r: () => play('roll'),
-    space: () => { if (!hiding()) hop(); },
+    space: () => { if (!hiding()) { releaseStay(false); hop(); } },
+    k: () => play('stay'),
     l: () => { setLaser(!laser.on); toast(laser.on ? 'Laser pointer on' : 'Laser pointer off', 1300); },
     w: () => cycleWeather(),
     n: () => nextScene(),
