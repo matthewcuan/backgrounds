@@ -3633,7 +3633,7 @@ function actors(t) {
   for (const b of bflies) list.push({ y: b.gy + 1, draw: () => drawButterfly(b, t) });
   for (const b of bubbles) list.push({ y: b.gy + 2, draw: () => drawBubble2(b, t) });
   for (const b of birds) list.push({ y: b.gy, draw: () => drawBird(b, t) });
-  const bed = bedSpot(); if (bed) list.push({ y: bed.y - 0.5, draw: drawBed });
+  const bed = bedSpot(); if (bed) list.push({ y: bed.y - 26 * depthS(bed.y) * 1.15, draw: drawBed });   // a flat cushion: sorted by its back rim, so anything standing on it is drawn on top
   if (leafPile) list.push({ y: leafPile.y + 0.5, draw: drawLeafPile });
   return list.sort((a, b) => a.y - b.y);
 }
