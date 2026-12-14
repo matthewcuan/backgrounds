@@ -1248,7 +1248,8 @@ const autoHoliday = (d = new Date()) => HOLIDAYS.find(x => x.active(d)) || null;
 
 // ---------- a birthday surprise: on HBD_DATE the whole background turns into a birthday card ----------
 // Preview it any day with ?hbd=balloons | cake | banner | night (add &to=Name to change who it's for).
-const HBD_DATE = '12-16', HBD_TO = 'my love', HBD_STYLE = 'balloons';
+// (the birthday/ background is the real card; here it only shows when asked for)
+const HBD_DATE = '', HBD_TO = 'baby', HBD_STYLE = 'balloons';
 const HBD_STYLES = {
   balloons: { scene: 'field', name: 'Balloons' },
   cake: { scene: 'fireplace', name: 'Cake' },
@@ -1258,6 +1259,7 @@ const HBD_STYLES = {
 const HBD_COLS = ['#e86b7e', '#e8c36d', '#7fa8ff', '#9fd18a', '#f2a0c4', '#c9a6e8'];
 function hbdOn(d = new Date()) {
   if (params.has('hbd')) return params.get('hbd') !== 'off';
+  if (!HBD_DATE) return false;
   const [m, day] = HBD_DATE.split('-').map(Number);
   return d.getMonth() + 1 === m && d.getDate() === day;
 }
