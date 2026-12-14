@@ -1243,8 +1243,347 @@ function isBirthday(d = new Date()) {
   const m = /^\d{4}-(\d\d)-(\d\d)$/.exec(settings.birthday || ''); if (!m) return false;
   return d.getMonth() + 1 === +m[1] && d.getDate() === +m[2];
 }
-const holById = id => id === 'birthday' ? BIRTHDAY : HOLIDAYS.find(x => x.id === id) || null;
+const holById = id => id === 'birthday' ? BIRTHDAY : id === 'hbd' ? HBD : HOLIDAYS.find(x => x.id === id) || null;
 const autoHoliday = (d = new Date()) => HOLIDAYS.find(x => x.active(d)) || null;
+
+// ---------- a birthday surprise: on HBD_DATE the whole background turns into a birthday card ----------
+// Preview it any day with ?hbd=balloons | cake | banner | night (add &to=Name to change who it's for).
+const HBD_DATE = '12-16', HBD_TO = 'my love', HBD_STYLE = 'balloons';
+const HBD_STYLES = {
+  balloons: { scene: 'field', name: 'Balloons' },
+  cake: { scene: 'fireplace', name: 'Cake' },
+  banner: { scene: 'seaside', name: 'Banner' },
+  night: { scene: 'hilltop', name: 'Fireworks' },
+};
+const HBD_COLS = ['#e86b7e', '#e8c36d', '#7fa8ff', '#9fd18a', '#f2a0c4', '#c9a6e8'];
+function hbdOn(d = new Date()) {
+  if (params.has('hbd')) return params.get('hbd') !== 'off';
+  const [m, day] = HBD_DATE.split('-').map(Number);
+  return d.getMonth() + 1 === m && d.getDate() === day;
+}
+const hbdStyle = () => HBD_STYLES[params.get('hbd')] ? params.get('hbd') : HBD_STYLE;
+const hbdTo = () => (params.get('to') || HBD_TO).slice(0, 24);
+const HBD = { id: 'hbd', icon: '🎂', when: 'her birthday', hat: 'party', cols: HBD_COLS,
+  get name() { return `${hbdTo()}’s birthday`; },
+  get particles() { return hbdStyle() === 'night' ? null : 'confetti'; },
+  deco(g, w, h) { if (hbdStyle() === 'balloons') bunting(g, w, h, HBD_COLS, flag); },
+  sky(g, t) { if (hbdStyle() === 'night') fireworks(g, t, ['255,211,107', '255,160,200', '200,170,255', '160,220,255']); } };
+
+const hb = { floaters: [], bits: [], lanterns: [], next: 0, cache: null, font: 0, greeted: false, t0: 0,
+             bunch: [], cakeOut: -99, plane0: 0, pops: 0, nextBark: 0 };
+function hbdFonts() {                                       // two web fonts, fetched only when it's her day
+  if (hb.font) return;
+  hb.font = 1;
+  const l = document.createElement('link'); l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=Pacifico&family=Caveat:wght@700&display=swap';
+  document.head.appendChild(l);
+  const done = () => { if (hb.font !== 2) { hb.font = 2; hb.cache = null; } };
+  l.onload = () => Promise.all([document.fonts.load('40px Pacifico'), document.fonts.load('700 40px Caveat')]).then(done, done);
+  l.onerror = done; setTimeout(done, 3000);
+}
+const SCRIPT = '"Pacifico", "Brush Script MT", cursive', HAND = '"Caveat", "Segoe Print", cursive';
+const HB_LINE = '#4a3a33';
+
+// the lettering, drawn once per size into its own canvas
+function hbdLetters() {
+  const st = hbdStyle(), to = hbdTo(), key = [W, H, DPR, st, to, hb.font].join();
+  if (hb.cache && hb.cache.key === key) return hb.cache;
+  const night = st === 'night', fs = Math.min(W * .1, H * .15), ns = fs * (st === 'cake' ? .8 : .62);
+  const cw = Math.ceil(W), hh = Math.ceil(fs * 1.55), c = mk(cw * DPR, hh * DPR), g = c.getContext('2d');
+  g.scale(DPR, DPR); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
+  const y1 = fs * 1.15, head = 'Happy Birthday';
+  g.font = `${fs}px ${SCRIPT}`;
+  if (night) {
+    const gr = g.createLinearGradient(0, y1 - fs, 0, y1); gr.addColorStop(0, '#fff3c9'); gr.addColorStop(1, '#f3c165');
+    g.shadowColor = 'rgba(255,196,100,0.85)'; g.shadowBlur = fs * .35; g.fillStyle = gr; g.fillText(head, cw / 2, y1); g.fillText(head, cw / 2, y1);
+  } else {
+    g.fillStyle = 'rgba(40,25,20,0.22)'; g.fillText(head, cw / 2 + fs * .04, y1 + fs * .06);
+    g.strokeStyle = HB_LINE; g.lineWidth = fs * .1; g.strokeText(head, cw / 2, y1);
+    g.fillStyle = '#fff7ec'; g.fillText(head, cw / 2, y1);
+  }
+  // her name, with a heart
+  const nh = Math.ceil(ns * 1.7), nc = mk(cw * DPR, nh * DPR), n = nc.getContext('2d');
+  n.scale(DPR, DPR); n.textAlign = 'center'; n.textBaseline = 'alphabetic'; n.lineJoin = 'round'; n.font = `700 ${ns}px ${HAND}`;
+  const nm = `${to}`, tw = n.measureText(nm).width, y2 = ns * 1.15, nx = cw / 2 - ns * .3, hx = nx + tw / 2 + ns * .42, hy = y2 - ns * .52, hs = ns * .22;
+  if (night) {
+    n.shadowColor = 'rgba(255,150,190,0.9)'; n.shadowBlur = ns * .4; n.fillStyle = '#ffd6e2'; n.fillText(nm, nx, y2);
+    heart(n, hx, hy, hs, '#ff8fb1');
+  } else {
+    n.fillStyle = 'rgba(40,25,20,0.2)'; n.fillText(nm, nx + ns * .04, y2 + ns * .05);
+    n.strokeStyle = HB_LINE; n.lineWidth = ns * .12; n.strokeText(nm, nx, y2);
+    n.fillStyle = '#e86b7e'; n.fillText(nm, nx, y2);
+    heart(n, hx, hy - hs * .16, hs * 1.32, HB_LINE); heart(n, hx, hy, hs, '#e86b7e');
+  }
+  // the banner's cloth, for the plane
+  g.shadowBlur = 0;
+  const bs = RK * 11, bf = `700 ${bs}px ${HAND}`; g.font = bf;
+  const bt = `Happy Birthday, ${to}!`, bw = g.measureText(bt).width + bs * 2.4, bh = bs * 1.7;
+  const ban = mk(Math.ceil(bw * DPR), Math.ceil(bh * DPR)), bg = ban.getContext('2d');
+  bg.scale(DPR, DPR); bg.fillStyle = '#fff8ee'; bg.fillRect(0, 0, bw, bh);
+  bg.fillStyle = '#e86b7e'; bg.fillRect(0, 0, bw, bh * .1); bg.fillRect(0, bh * .9, bw, bh * .1);
+  bg.strokeStyle = HB_LINE; bg.lineWidth = 1.6; bg.strokeRect(.8, .8, bw - 1.6, bh - 1.6);
+  bg.font = bf; bg.textAlign = 'left'; bg.textBaseline = 'middle'; bg.fillStyle = '#c2455c'; bg.fillText(bt, bs * .7, bh * .53);
+  heart(bg, bw - bs * .95, bh * .44, bs * .3, '#e86b7e');
+  hb.cache = { key, c, w: cw, h: hh, nc, nh, fs, ban, bw, bh };
+  return hb.cache;
+}
+
+// ---- drawing bits ----
+function hbBalloon(g, x, y, r, col, tilt = 0) {             // y is the balloon's middle; its knot hangs below
+  g.save(); g.translate(x, y); g.rotate(tilt);
+  g.fillStyle = col; g.beginPath(); g.moveTo(0, r * 1.05);
+  g.bezierCurveTo(r * 1.3, r * .55, r * 1.05, -r * 1.2, 0, -r * 1.12); g.bezierCurveTo(-r * 1.05, -r * 1.2, -r * 1.3, r * .55, 0, r * 1.05); g.fill();
+  g.strokeStyle = HB_LINE; g.lineWidth = Math.max(1.2, r * .085); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.ellipse(-r * .38, -r * .45, r * .15, r * .3, .45, 0, TAU); g.fill();
+  g.fillStyle = col; g.beginPath(); g.moveTo(0, r * 1.0); g.lineTo(r * .17, r * 1.25); g.lineTo(-r * .17, r * 1.25); g.closePath(); g.fill(); g.stroke();
+  g.restore();
+}
+function hbString(g, x0, y0, x1, y1, w, t) {
+  g.strokeStyle = 'rgba(70,55,50,0.75)'; g.lineWidth = Math.max(.8, RK * .3); g.beginPath(); g.moveTo(x0, y0);
+  const mx = (x0 + x1) / 2 + Math.sin(t * 2 + x0) * w, my = (y0 + y1) / 2; g.quadraticCurveTo(mx, my, x1, y1); g.stroke();
+}
+function hbGift(g, x, y, s, col, rib) {                       // a wrapped present standing at (x, y)
+  g.save(); g.translate(x, y); g.scale(s, s); g.lineWidth = 2.2; g.strokeStyle = HB_LINE; g.lineJoin = 'round';
+  g.fillStyle = oc(col); g.fillRect(-13, -22, 26, 22); g.strokeRect(-13, -22, 26, 22);
+  g.fillStyle = oc(col); g.fillRect(-15, -27, 30, 6); g.strokeRect(-15, -27, 30, 6);
+  g.fillStyle = oc(rib); g.fillRect(-2.5, -27, 5, 27);
+  g.beginPath(); g.ellipse(-5, -30, 5, 3, -.4, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.ellipse(5, -30, 5, 3, .4, 0, TAU); g.fill(); g.stroke();
+  g.restore();
+}
+function hbConfetti(x, y, n, spread = 1) {
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (Math.random() - .5) * 2.4 * spread, v = (60 + Math.random() * 110) * RK / 3.2;
+    hb.bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: HBD_COLS[i % HBD_COLS.length], r: Math.random() * TAU, vr: (Math.random() - .5) * 14, life: 2 + Math.random(), age: 0, s: RK * (.7 + Math.random() * .5) });
+  }
+}
+
+// a cluster of balloons tied to a present on the ground (balloons), or the cake (cake)
+function hbAnchor() {
+  const [y0, y1] = bandY(), st = hbdStyle();
+  if (st === 'balloons') return { x: W * .16, y: lerp(y0, y1, .3) };
+  if (st === 'cake') return { x: W * .27, y: lerp(y0, y1, .42) };
+  return null;
+}
+const BUNCH = [[-16, -112, 0], [0, -128, 1], [15, -114, 2], [-6, -96, 3], [9, -92, 4], [-24, -88, 5], [22, -90, 0]];
+function drawBunch(t) {
+  const a = hbAnchor(); if (!a) return;
+  const s = depthS(a.y) * 1.1, ky = a.y - 30 * s;
+  for (let i = 0; i < BUNCH.length; i++) {
+    if (hb.bunch[i] > t) continue;                          // let go of; a new one fills in shortly
+    const [dx, dy, ci] = BUNCH[i], sw = Math.sin(t * .9 + i * 1.3) * 3 * s;
+    const bx = a.x + dx * s + sw, by = a.y + dy * s, r = 11 * s;
+    hbString(ctx, bx, by + r * 1.25, a.x, ky, 4 * s, t + i);
+    hbBalloon(ctx, bx, by, r, oc(HBD_COLS[ci]), sw * .02 / s);
+  }
+  hbGift(ctx, a.x, a.y, s * .9, '#7fa8ff', '#f2d27a');
+}
+function bunchHit(x, y, t) {
+  const a = hbAnchor(); if (!a || hbdStyle() !== 'balloons') return -1;
+  const s = depthS(a.y) * 1.1;
+  for (let i = BUNCH.length - 1; i >= 0; i--) {
+    if (hb.bunch[i] > t) continue;
+    const [dx, dy] = BUNCH[i], sw = Math.sin(t * .9 + i * 1.3) * 3 * s;
+    if (Math.hypot(x - (a.x + dx * s + sw), y - (a.y + dy * s)) < 13 * s) return i;
+  }
+  return -1;
+}
+
+// the cake
+function cakeGeom() { const a = hbAnchor(); return { x: a.x, y: a.y, s: depthS(a.y) * 1.25 }; }
+function drawCake(t) {
+  const { x, y, s } = cakeGeom(), lit = t - hb.cakeOut > 12;
+  const g = ctx; g.save(); g.translate(x, y); g.scale(s, s);
+  g.lineJoin = 'round'; g.strokeStyle = HB_LINE; g.lineWidth = 2.4; g.setLineDash([30, 5, 16, 4]);
+  g.fillStyle = 'rgba(30,20,15,0.22)'; g.beginPath(); g.ellipse(0, 3, 52, 9, 0, 0, TAU); g.fill();
+  g.fillStyle = oc('#efe9df'); g.beginPath(); g.ellipse(0, 0, 47, 9, 0, 0, TAU); g.fill(); g.stroke();             // plate
+  const tier = (w, y0, y1, side, top) => {
+    g.fillStyle = oc(side); g.beginPath(); g.moveTo(-w, y0); g.lineTo(-w, y1); g.ellipse(0, y1, w, w * .2, 0, Math.PI, 0, true); g.lineTo(w, y0); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = oc(top); g.beginPath(); g.ellipse(0, y0, w, w * .2, 0, 0, TAU); g.fill(); g.stroke();
+  };
+  tier(38, -36, -3, '#f2a9be', '#f8cbd8');
+  g.setLineDash([]); g.fillStyle = oc('#fff6ec'); g.beginPath();                                       // frosting drips
+  for (let i = 0; i <= 12; i++) { const a = Math.PI - i / 12 * Math.PI, px = Math.cos(a) * 38, py = -36 + Math.sin(a) * 7.6; g.lineTo(px, py + (i % 2 ? 7 + (i % 3) * 2 : 1)); }
+  g.lineTo(38, -36); g.ellipse(0, -36, 38, 7.6, 0, 0, Math.PI, true); g.fill();
+  g.setLineDash([30, 5, 16, 4]);
+  tier(25, -62, -36, '#fff1de', '#fff8ee');
+  g.setLineDash([]);
+  for (let i = 0; i < 16; i++) { const a = rand(i * 3.1) * Math.PI, ty = i % 2 ? -18 : -48, w = i % 2 ? 36 : 23; g.fillStyle = oc(HBD_COLS[i % 6]); g.save(); g.translate(Math.cos(a) * w * .92, ty + Math.sin(a) * 4 + (rand(i) - .5) * 14); g.rotate(rand(i * 7) * 3); g.fillRect(-2, -.7, 4, 1.4); g.restore(); }
+  for (let i = 0; i < 5; i++) {                                                                       // candles
+    const cx = -16 + i * 8, cy = -62 + (i % 2 ? 2.5 : -1.5);
+    g.fillStyle = oc(HBD_COLS[(i + 1) % 6]); g.fillRect(cx - 1.7, cy - 15, 3.4, 15); g.strokeStyle = HB_LINE; g.lineWidth = 1.2; g.strokeRect(cx - 1.7, cy - 15, 3.4, 15);
+    g.strokeStyle = 'rgba(255,255,255,0.6)'; g.beginPath(); for (let k = 0; k < 3; k++) { g.moveTo(cx - 1.7, cy - 3 - k * 5); g.lineTo(cx + 1.7, cy - 6 - k * 5); } g.stroke();
+    g.strokeStyle = HB_LINE; g.beginPath(); g.moveTo(cx, cy - 15); g.lineTo(cx, cy - 18); g.stroke();
+    if (lit) {
+      const f = 1 + Math.sin(t * 17 + i * 2) * .12 + Math.sin(t * 29 + i) * .08;
+      g.globalCompositeOperation = 'lighter'; glow(g, cx, cy - 22, 12, 'rgba(255,190,90,0.35)'); g.globalCompositeOperation = 'source-over';
+      g.fillStyle = '#ffcf5a'; g.beginPath(); g.moveTo(cx, cy - 18 - 9 * f); g.quadraticCurveTo(cx + 4, cy - 21, cx, cy - 18); g.quadraticCurveTo(cx - 4, cy - 21, cx, cy - 18 - 9 * f); g.fill();
+      g.fillStyle = '#fff6d8'; g.beginPath(); g.ellipse(cx, cy - 20.5, 1.2, 2.4 * f, 0, 0, TAU); g.fill();
+    } else if (t - hb.cakeOut < 4) {                                                                   // wisps of smoke
+      const k = (t - hb.cakeOut) / 4; g.strokeStyle = `rgba(200,200,205,${(1 - k) * .7})`; g.lineWidth = 1.4; g.beginPath();
+      for (let j = 0; j < 8; j++) { const yy = cy - 19 - j * 3 - k * 14; g[j ? 'lineTo' : 'moveTo'](cx + Math.sin(t * 3 + j * .9 + i) * 2.5 * (j / 8), yy); } g.stroke();
+    }
+  }
+  g.restore();
+  hbGift(ctx, x + 62 * s, y + 4 * s, s * .85, '#9fd18a', '#e86b7e');
+  hbGift(ctx, x - 58 * s, y + 6 * s, s * .7, '#c9a6e8', '#fff1de');
+}
+function cakeHit(x, y) { if (hbdStyle() !== 'cake') return false; const c = cakeGeom(); return Math.abs(x - c.x) < 50 * c.s && y < c.y + 10 * c.s && y > c.y - 90 * c.s; }
+
+// HAPPY BIRTHDAY on little flags strung across the room (cake)
+function drawLetterFlags(t) {
+  const words = ['HAPPY', 'BIRTHDAY'], fsz = Math.min(H * .055, W * .035);
+  for (let w = 0; w < 2; w++) {
+    const x0 = w ? W * .43 : W * .08, x1 = w ? W * .94 : W * .37, word = words[w], n = word.length;
+    const y = u => H * .05 + Math.sin(Math.PI * u) * H * .07;
+    ctx.strokeStyle = 'rgba(60,50,45,0.8)'; ctx.lineWidth = Math.max(1, RK * .35); ctx.beginPath();
+    for (let i = 0; i <= 24; i++) ctx[i ? 'lineTo' : 'moveTo'](lerp(x0, x1, i / 24), y(i / 24)); ctx.stroke();
+    for (let i = 0; i < n; i++) {
+      const u = (i + .5) / n, px = lerp(x0, x1, u), py = y(u);
+      ctx.save(); ctx.translate(px, py); ctx.rotate(Math.sin(t * 1.3 + i + w * 3) * .06);
+      ctx.fillStyle = oc(HBD_COLS[(i + w * 2) % 6]); ctx.strokeStyle = HB_LINE; ctx.lineWidth = Math.max(1, fsz * .06);
+      ctx.beginPath(); ctx.moveTo(-fsz * .55, 0); ctx.lineTo(fsz * .55, 0); ctx.lineTo(0, fsz * 1.35); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff8ee'; ctx.font = `700 ${fsz * .72}px ${HAND}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(word[i], 0, fsz * .42);
+      ctx.restore();
+    }
+  }
+}
+
+// a little plane towing a banner across the sky (banner)
+const PLANE_GAP = 3;
+function planeState(t, L) {
+  const sp = W / 11, span = W + L.bw + 160 * RK / 3.2, per = span / sp + PLANE_GAP;
+  const k = ((t - hb.plane0) % per + per) % per;
+  return { x: W + 30 - k * sp, y: H * .17 + Math.sin(t * .7) * RK * 2.5, on: k * sp < span + 40 };
+}
+function drawPlane(t) {
+  const L = hbdLetters(), P0 = planeState(t, L); if (!P0.on) return;
+  const s = RK / 3.2 * 1.25, px = P0.x, py = P0.y, rope = 40 * s;
+  const bx0 = px + 30 * s + rope, slice = 2;
+  ctx.strokeStyle = 'rgba(70,55,50,0.8)'; ctx.lineWidth = 1;
+  const wave = i => Math.sin(t * 5 - i * .045) * (2 + i * .02) * s;
+  ctx.beginPath(); ctx.moveTo(px + 26 * s, py); ctx.lineTo(bx0, py - L.bh / 2 + wave(0)); ctx.moveTo(px + 26 * s, py); ctx.lineTo(bx0, py + L.bh / 2 + wave(0)); ctx.stroke();
+  for (let i = 0; i * slice < L.bw; i++) {
+    const sw = Math.min(slice, L.bw - i * slice);
+    ctx.drawImage(L.ban, i * slice * DPR, 0, sw * DPR, L.bh * DPR, bx0 + i * slice, py - L.bh / 2 + wave(i * slice), sw + .6, L.bh);
+  }
+  ctx.save(); ctx.translate(px, py); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = HB_LINE; ctx.lineWidth = 2;
+  ctx.fillStyle = '#e86b7e'; ctx.beginPath(); ctx.moveTo(-22, -2); ctx.quadraticCurveTo(-20, -9, -6, -8); ctx.lineTo(24, -4); ctx.lineTo(30, -13); ctx.lineTo(33, -12); ctx.lineTo(31, 3); ctx.quadraticCurveTo(0, 8, -20, 5); ctx.closePath(); ctx.fill(); ctx.stroke();   // body + tail
+  ctx.fillStyle = '#f2a0b4'; ctx.fillRect(-12, -16, 22, 3.5); ctx.strokeRect(-12, -16, 22, 3.5); ctx.fillRect(-14, 4, 24, 3.5); ctx.strokeRect(-14, 4, 24, 3.5);   // wings
+  ctx.beginPath(); ctx.moveTo(-6, -12.5); ctx.lineTo(-6, 4); ctx.moveTo(6, -12.5); ctx.lineTo(6, 4); ctx.stroke();
+  ctx.fillStyle = '#fff6ec'; ctx.beginPath(); ctx.arc(1, -11, 4.6, 0, TAU); ctx.fill(); ctx.stroke();                    // the pilot: a pup in goggles
+  ctx.fillStyle = '#c98f5f'; ctx.beginPath(); ctx.ellipse(4.5, -9.5, 2, 3.6, -.3, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#7a6a60'; ctx.fillRect(-3, -13, 4, 2);
+  ctx.fillStyle = '#4a3a33'; ctx.beginPath(); ctx.arc(-6, 9.5, 2.6, 0, TAU); ctx.arc(8, 9.5, 2.6, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(200,200,210,0.55)'; ctx.beginPath(); ctx.ellipse(-24, -1, 1.6, 10 * Math.abs(Math.sin(t * 40)) + 3, 0, 0, TAU); ctx.fill();   // propeller
+  ctx.fillStyle = '#e8c36d'; ctx.beginPath(); ctx.arc(-23, -1, 1.8, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+// paper lanterns floating up into the night (night)
+function drawLanterns(t, dt) {
+  const L = hb.lanterns;
+  if (t > hb.next && L.length < 11) { hb.next = t + 2 + Math.random() * 2.5; L.push({ x: W * (.08 + Math.random() * .84), y: bandY()[0] - Math.random() * H * .05, v: RK * (3 + Math.random() * 3), ph: Math.random() * 9, s: .7 + Math.random() * .5 }); }
+  for (const l of L) {
+    l.y -= l.v * dt; const x = l.x + Math.sin(t * .5 + l.ph) * RK * 3, s = RK * .9 * l.s * clamp(l.y / H + .4, .35, 1);
+    ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, l.y, 16 * s, 'rgba(255,170,80,0.32)'); ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#ffb860'; ctx.beginPath(); ctx.moveTo(x - 4.2 * s, l.y - 5 * s); ctx.lineTo(x + 4.2 * s, l.y - 5 * s); ctx.lineTo(x + 3 * s, l.y + 5 * s); ctx.lineTo(x - 3 * s, l.y + 5 * s); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffe9b0'; ctx.beginPath(); ctx.ellipse(x, l.y + 2.5 * s, 1.6 * s, 2 * s, 0, 0, TAU); ctx.fill();
+  }
+  hb.lanterns = L.filter(l => l.y > -20 * RK);
+}
+
+// the free-floating balloons drifting up the sky
+function drawFloaters(t, dt) {
+  const st = hbdStyle(), want = st === 'balloons' ? 7 : st === 'banner' ? 4 : 0;
+  if (hb.floaters.filter(f => !f.freed).length < want && t > hb.next) {
+    hb.next = t + 1.5 + Math.random() * 2;
+    hb.floaters.push({ x: W * (.05 + Math.random() * .9), y: H + 40 * RK / 3.2 + Math.random() * 30, v: RK * (9 + Math.random() * 7), r: RK * (5 + Math.random() * 3), c: HBD_COLS[Math.floor(Math.random() * 6)], ph: Math.random() * 9 });
+  }
+  for (const f of hb.floaters) {
+    f.y -= f.v * dt; f.x += Math.sin(t * .8 + f.ph) * RK * .12;
+    const tilt = Math.sin(t * .8 + f.ph) * .12;
+    hbString(ctx, f.x, f.y + f.r * 1.25, f.x + Math.sin(t + f.ph) * f.r * .6, f.y + f.r * 4.2, f.r * .4, t + f.ph);
+    hbBalloon(ctx, f.x, f.y, f.r, oc(f.c), tilt);
+  }
+  hb.floaters = hb.floaters.filter(f => f.y > -f.r * 5);
+}
+function floaterHit(x, y) { for (let i = hb.floaters.length - 1; i >= 0; i--) { const f = hb.floaters[i]; if (Math.hypot(x - f.x, y - f.y) < f.r * 1.3) return i; } return -1; }
+
+function drawBits(dt) {
+  for (const b of hb.bits) {
+    b.age += dt; b.vy += 120 * RK / 3.2 * dt; b.vx *= 1 - dt * 1.2; b.vy *= 1 - dt * 1.4; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt;
+    ctx.globalAlpha = clamp((b.life - b.age) / .5, 0, 1); ctx.fillStyle = b.c;
+    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r); ctx.scale(1, Math.cos(b.age * 9 + b.r)); ctx.fillRect(-1.6 * b.s, -.9 * b.s, 3.2 * b.s, 1.8 * b.s); ctx.restore();
+  }
+  ctx.globalAlpha = 1; hb.bits = hb.bits.filter(b => b.age < b.life);
+}
+
+// ---- hooks the frame calls ----
+function hbdBack(t, dt) {                                    // behind everything on the ground
+  if (hol !== HBD) return;
+  hbdFonts();
+  const st = hbdStyle();
+  if (!hb.t0) { hb.t0 = t; hb.plane0 = t - 2; hb.nextBark = t + 150; }
+  if (st === 'night') drawLanterns(t, dt);
+  if (st === 'cake') drawLetterFlags(t);
+  if (hb.font === 2 && st !== 'banner') {
+    const L = hbdLetters(), bob = Math.sin(t * 1.1) * RK * .6, fade = clamp((t - hb.t0) / .8, 0, 1);
+    const fr = st === 'night' ? clamp((t - hb.t0 - .8) / 3.2, 0, 1) : 1;              // night: written out like a sparkler
+    ctx.globalAlpha = fade;
+    if (st === 'cake') ctx.drawImage(L.nc, W * .16, H * .2 + bob, L.w, L.nh);              // the flags say the rest
+    else {
+      const ty = H * .08 + bob, sw = L.w * (st === 'night' ? .12 + .76 * fr : 1);
+      ctx.drawImage(L.c, 0, 0, sw * DPR, L.c.height, 0, ty, sw, L.h);
+      if (fr >= 1) ctx.drawImage(L.nc, 0, ty + L.fs * 1.14, L.w, L.nh);
+      else if (fr > 0) { const sy = ty + L.fs * (.75 + Math.sin(t * 20) * .2); ctx.globalCompositeOperation = 'lighter'; glow(ctx, sw, sy, RK * 6, 'rgba(255,230,160,0.9)'); ctx.globalCompositeOperation = 'source-over'; if (Math.random() < .5) puff('spark', sw, sy, 1, { v: 40, spread: 3, life: .5 }); }
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (st === 'banner' && hb.font === 2) drawPlane(t);
+  drawFloaters(t, dt);
+}
+function hbdFront(t, dt) {                                   // confetti on top of everything
+  if (hol !== HBD) return;
+  drawBits(dt);
+  if (!hb.greeted && t - hb.t0 > 1.6) {
+    hb.greeted = true;
+    toast(`Happy birthday, ${hbdTo()}! 🎂`, 5000);
+    hbConfetti(W / 2, H * .3, 60, 1.6);
+    if (pup.mode === 'sleep') wakeUp();
+    pup.vz = 480; bark('happy birthday!'); pup.barkT = pup.barkMax = 2.4; sfx('chime');
+  }
+  if (t > hb.nextBark && pup.mode === 'follow' && !pup.task) { hb.nextBark = t + 120 + Math.random() * 120; bark('happy birthday!'); pup.barkT = pup.barkMax = 2; pup.vz = 380; }
+}
+function hbdActors(list, t) {
+  if (hol !== HBD) return;
+  const a = hbAnchor(); if (!a) return;
+  list.push({ y: a.y, draw: () => hbdStyle() === 'cake' ? drawCake(t) : drawBunch(t) });
+}
+function hbdClick(x, y) {                                    // true when the click was for the party
+  if (hol !== HBD) return false;
+  const t = performance.now() / 1000, st = hbdStyle();
+  const fi = floaterHit(x, y);
+  if (fi >= 0) { const f = hb.floaters.splice(fi, 1)[0]; hbConfetti(f.x, f.y, 22); sfx('pop'); if (++hb.pops % 10 === 0) toast(`${hb.pops} balloons popped 🎈`, 1600); return true; }
+  const bi = bunchHit(x, y, t);
+  if (bi >= 0) {                                            // let one go: it floats away, and another is tied on a bit later
+    const a = hbAnchor(), s = depthS(a.y) * 1.1, [dx, dy, ci] = BUNCH[bi];
+    hb.bunch[bi] = t + 12; hb.floaters.push({ x: a.x + dx * s, y: a.y + dy * s, v: RK * 16, r: 11 * s, c: HBD_COLS[ci], ph: Math.random() * 9, freed: 1 });
+    sfx('whoosh'); return true;
+  }
+  if (cakeHit(x, y)) {
+    if (t - hb.cakeOut > 12) {
+      hb.cakeOut = t; const c = cakeGeom(); hbConfetti(c.x, c.y - 80 * c.s, 50, 1.4); sfx('chime');
+      toast('Make a wish ✨', 2500); if (pup.mode === 'sleep') wakeUp(); bark('yay!'); pup.vz = 420;
+    } else toast('Wish made ✨ The candles come back in a moment', 1800);
+    return true;
+  }
+  if (st === 'night' && y < bandY()[0] - 30 && T.env.stars >= .3) {                     // a firework wherever you click in the sky
+    const sp = []; for (let i = 0; i < 44; i++) sp.push([i / 44 * TAU + Math.random() * .1, (48 + Math.random() * 14) * RK]);
+    FW.list.push({ x, y, t0: t, c: ['255,211,107', '255,160,200', '200,170,255', '160,220,255'][Math.floor(Math.random() * 4)], sp });
+    sfx('pop'); return true;
+  }
+  return false;
+}
 
 // ---------- rendering a scene to layers ----------
 const grain = mk(200, 200);
@@ -1302,12 +1641,14 @@ const dayNumber = () => { const d = new Date(); return Math.floor((d.getTime() -
 const dailyScene = () => SCENES[dayNumber() % SCENES.length];
 function activeScene() {
   if (params.has('scene') && sceneById(params.get('scene'))) return sceneById(params.get('scene'));
+  if (hbdOn()) return sceneById(HBD_STYLES[hbdStyle()].scene);
   return settings.rotate ? dailyScene() : (sceneById(settings.scene) || SCENES[0]);
 }
 // 'auto' follows the calendar. Picking one (or none) from the menu holds until the calendar's holiday changes.
 function holidayNow() {
   if (params.has('holiday')) return holById(params.get('holiday'));
   if (params.has('xmas')) return params.get('xmas') === '1' ? holById('christmas') : null;
+  if (hbdOn()) return HBD;                                  // her birthday: beats everything for the day
   const auto = autoHoliday();
   if (settings.holiday !== 'auto') {
     if (settings.holAuto === (auto ? auto.id : null)) return settings.holiday === 'off' ? null : holById(settings.holiday);
@@ -1875,6 +2216,7 @@ canvas.addEventListener('pointerdown', e => {
   if (f && Math.hypot(x - f.x, y - (f.y - 60 * f.s)) < 70 * f.s && f.petT <= 0 && (f.state === 'greet' || f.state === 'rest')) {
     f.petT = PET_TIME; hearts(f.x, f.y - 125 * f.s, 2, f.s / 1.9 * 1.4); return;
   }
+  if (hbdClick(x, y)) { lastDown.t = 0; return; }
   for (const b of bubbles) if (Math.hypot(x - b.x, y - (b.gy - b.z)) < Math.max(b.r * 1.3, 14)) { popBubble(b, false); lastDown.t = 0; return; }
   if (dbl) { if (friend) toast(withFriend(), 1700); else throwBall(x, y); return; }
   if (ball.state === 'rest' || ball.state === 'roll') {
@@ -3635,6 +3977,7 @@ function actors(t) {
   for (const b of birds) list.push({ y: b.gy, draw: () => drawBird(b, t) });
   const bed = bedSpot(); if (bed) list.push({ y: bed.y - 26 * depthS(bed.y) * 1.15, draw: drawBed });   // a flat cushion: sorted by its back rim, so anything standing on it is drawn on top
   if (leafPile) list.push({ y: leafPile.y + 0.5, draw: drawLeafPile });
+  hbdActors(list, t);
   return list.sort((a, b) => a.y - b.y);
 }
 // keep things on the ground when the scene (and so the walkable band) changes
@@ -4013,6 +4356,7 @@ function frame(now) {
   drawPrints();
   drawFog(t);
   drawFx(true);
+  hbdBack(t, dt);
   // grass tufts, props, her and everything else on the ground, back to front
   let ti = 0, pi = 0;
   const drawUntil = y => {
@@ -4027,6 +4371,7 @@ function frame(now) {
   if (ball.state !== 'none' && ball.state !== 'held' && !ball.inBand && ball.state === 'air') drawBall();   // still on its way in from the bottom edge
   drawFlies(t, dt);
   drawParticles(t, dt);
+  hbdFront(t, dt);
   drawRain();
   drawFx(false);
   drawBubble(pup); if (friend) drawBubble(friend);
