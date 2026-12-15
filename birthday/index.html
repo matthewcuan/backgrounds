@@ -125,7 +125,7 @@
           background: #fff8ee; box-shadow: 0 24px 60px rgba(0,0,0,.45); transform: translateY(14px) scale(.94) rotate(-1deg); transition: transform .45s cubic-bezier(.2,1.4,.4,1); }
   #note.open .card { transform: none; }
   #note .card:before { content: ''; position: absolute; inset: 10px; border: 2px dashed rgba(232,107,126,.45); border-radius: 9px; pointer-events: none; }
-  #note .nt { font: 34px/1.25 Pacifico, "Brush Script MT", cursive; color: #e86b7e; margin-bottom: 14px; }
+  #note .nt { font: 34px/1.5 Pacifico, "Brush Script MT", cursive; color: #e86b7e; margin-bottom: 14px; }
   #note .nb { font: 700 27px/1.25 Caveat, "Segoe Print", cursive; }
   #note .ns { font: 700 27px/1.2 Caveat, "Segoe Print", cursive; color: #e86b7e; margin-top: 16px; text-align: right; padding-right: 10px; }
   #note .nx { font: 12px "Segoe UI", sans-serif; opacity: .45; margin-top: 18px; }
@@ -1263,8 +1263,8 @@ const autoHoliday = (d = new Date()) => HOLIDAYS.find(x => x.active(d)) || null;
 // This whole page is a birthday card. ?hbd=<design> shows one design; ?to=Name changes the name.
 const HBD_TO = 'baby';
 const HBD_NOTE = {                                         // the card in the envelope
-  title: 'Happy Birthday, baby',
-  body: 'I hope today is as sweet as you are. Thank you for every little moment with you. I love you so much.',
+  title: 'Happy birthday baby girl',
+  body: 'I’m so lucky to be by your side. I love you and can’t wait to celebrate a lifetime of birthdays with you <33',
   sign: 'Love, me',
 };
 const HBD_STYLES = {
@@ -1696,7 +1696,7 @@ function drawEnvelope(t) {
 function envHit(x, y) { const e = envGeom(), s = depthS(e.y) * 1.25; return Math.abs(x - e.x) < 22 * s && y > e.y - 44 * s && y < e.y + 6 * s; }
 const noteEl = document.getElementById('note');
 function openNote() {
-  noteEl.querySelector('.nt').textContent = `Happy Birthday, ${hbdTo()}`;
+  noteEl.querySelector('.nt').textContent = HBD_NOTE.title;
   noteEl.querySelector('.nb').textContent = HBD_NOTE.body;
   noteEl.querySelector('.ns').textContent = HBD_NOTE.sign;
   noteEl.querySelector('.nx').textContent = TOUCH ? 'tap anywhere to close' : 'click anywhere to close';
