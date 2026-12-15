@@ -1276,11 +1276,10 @@ const HBD_STYLES = {
   cake: { scene: 'fireplace', name: 'Cake', icon: '🎂' },
   night: { scene: 'hilltop', name: 'Fireworks', icon: '🎆' },
 };
-const HBD_DAY = [[6, 'balloons'], [9, 'letters'], [12, 'banner'], [15, 'chalk'], [17, 'hearts'], [19, 'cake'], [21, 'night']];   // Auto: from that hour on
+const HBD_STYLE = 'letters';                                // what she sees, all day (the menu can switch it)
 const HBD_COLS = ['#e86b7e', '#e8c36d', '#7fa8ff', '#9fd18a', '#f2a0c4', '#c9a6e8'], HEART_COLS = ['#e86b7e', '#f2a0c4', '#d9485f', '#f7c6d4', '#ff8fa8', '#c9a6e8'];
 function hbdOn() { return params.get('hbd') !== 'off'; }
-function hbdAuto(h = currentHour(performance.now())) { let id = 'night'; for (const [k, d] of HBD_DAY) if (h >= k) id = d; return id; }
-const hbdStyle = () => HBD_STYLES[params.get('hbd')] ? params.get('hbd') : HBD_STYLES[settings.design] ? settings.design : hbdAuto();
+const hbdStyle = () => HBD_STYLES[params.get('hbd')] ? params.get('hbd') : HBD_STYLES[settings.design] ? settings.design : HBD_STYLE;
 const hbdTo = () => (params.get('to') || HBD_TO).slice(0, 24);
 const HBD = { id: 'hbd', icon: '🎂', when: 'her birthday', hat: 'party', cols: HBD_COLS,
   get name() { return `${hbdTo()}’s birthday`; },
@@ -4245,7 +4244,7 @@ function thumb(sc, TT) {                                     // a little daytime
 function chip(id, label) {
   const el = document.createElement('div'); el.className = 'chip'; el.dataset.id = id; el.textContent = label;
   el.addEventListener('click', () => {
-    params.delete('hbd'); settings.design = id === 'auto' ? null : id;
+    params.delete('hbd'); settings.design = id === HBD_STYLE ? null : id;
     save(); lightHour = -1; setTimeout(fillMenu, 60);
   });
   return el;
@@ -4338,7 +4337,6 @@ function fillMenu() {
       document.getElementById(sc.indoor ? 'tilesIn' : 'tilesOut').appendChild(t);
     }
     const chips = document.getElementById('chips');
-    chips.appendChild(chip('auto', 'Auto'));
     for (const [id, d] of Object.entries(HBD_STYLES)) chips.appendChild(chip(id, `${d.icon} ${d.name}`));
     const btns = document.getElementById('btns');
     for (const b of PLAY) {
@@ -4371,14 +4369,9 @@ function fillMenu() {
   for (const t of menu.querySelectorAll('.tile')) t.classList.toggle('sel', t.dataset.id === scene.id);
   document.getElementById('swRotate').classList.toggle('on', settings.rotate);
   document.getElementById('rotSub').textContent = settings.rotate ? `New scene each day · today: ${dailyScene().name}` : `Off · staying on ${scene.name}`;
-  const pick = HBD_STYLES[settings.design] ? settings.design : 'auto';
-  for (const c of document.querySelectorAll('#chips .chip')) {
-    c.classList.toggle('sel', c.dataset.id === pick);
-    c.classList.toggle('now', pick === 'auto' && c.dataset.id === hbdAuto());
-  }
-  document.getElementById('holSub').textContent = pick === 'auto'
-    ? `Changes through the day · now: ${HBD_STYLES[hbdStyle()].name}`
-    : `Showing ${HBD_STYLES[pick].name} all day`;
+  const pick = hbdStyle();
+  for (const c of document.querySelectorAll('#chips .chip')) c.classList.toggle('sel', c.dataset.id === pick);
+  document.getElementById('holSub').textContent = `Showing ${HBD_STYLES[pick].name} all day`;
   // sandbox bits
   if (document.activeElement !== nameEl) nameEl.value = petName();
   if (document.activeElement !== bdayEl) bdayEl.value = settings.birthday || '';
