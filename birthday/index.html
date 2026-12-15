@@ -302,7 +302,13 @@ function timeLabel(h) {
 const startReal = performance.now();
 // The sandbox menu can pin the clock to an hour or run it fast (session only; the URL options win).
 const clock = { mode: FIXED_HOUR !== null ? 'fixed' : CYCLE ? 'fast' : 'live', hour: FIXED_HOUR, cycle: CYCLE || 120, from: 6, t0: startReal };
-const realHour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; };
+const TZ = 'America/Los_Angeles';                               // the day and night follow Pacific time, wherever the computer thinks it is
+const tzParts = (() => { try { return new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', hour: 'numeric', minute: 'numeric', second: 'numeric' }); } catch (e) { return null; } })();
+const realHour = () => {
+  const d = new Date();
+  if (tzParts) { const p = {}; for (const x of tzParts.formatToParts(d)) p[x.type] = +x.value; return (p.hour % 24) + p.minute / 60 + p.second / 3600; }
+  return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+};
 function currentHour(now) {
   if (clock.mode === 'fixed') return ((clock.hour % 24) + 24) % 24;
   if (clock.mode === 'fast') return ((now - clock.t0) / 1000 / clock.cycle * 24 + clock.from) % 24;
