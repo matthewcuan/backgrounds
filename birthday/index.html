@@ -1265,7 +1265,7 @@ const HBD_TO = 'baby';
 const HBD_NOTE = {                                         // the card in the envelope
   title: 'Happy birthday baby girl',
   body: 'I’m so lucky to be by your side. I love you and can’t wait to celebrate a lifetime of birthdays with you <33',
-  sign: 'Love, me',
+  sign: 'Love, your bb',
 };
 const HBD_STYLES = {
   balloons: { scene: 'field', name: 'Balloons', icon: '🎈' },
@@ -1307,7 +1307,7 @@ function hbdLetters() {
   const st = hbdStyle(), to = hbdTo(), key = [W, H, DPR, st, to, hb.font].join();
   if (hb.cache && hb.cache.key === key) return hb.cache;
   const night = st === 'night', fs = Math.min(W * .1, H * .15), ns = fs * (st === 'cake' ? .8 : .62);
-  const cw = Math.ceil(W), hh = Math.ceil(fs * 1.55), c = mk(cw * DPR, hh * DPR), g = c.getContext('2d');
+  const cw = Math.ceil(W), hh = Math.ceil(fs * 1.75), c = mk(cw * DPR, hh * DPR), g = c.getContext('2d');
   g.scale(DPR, DPR); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
   const y1 = fs * 1.15, head = 'Happy Birthday';
   g.font = `${fs}px ${SCRIPT}`;
@@ -1542,6 +1542,7 @@ function drawBits(dt) {
 }
 
 // BABY in rose-gold foil balloons, tied down to little heart weights (letters)
+function headLayout() { const L = hbdLetters(), port = W < H; return { k: port ? 1 : .9, y: H * (port ? .09 : .045), fs: L.fs }; }   // where Happy Birthday sits (letters)
 function foilCache() {
   const word = hbdTo().toUpperCase().slice(0, 8), n = Math.max(1, word.length);
   const fs = Math.min(H * .25, W * .8 / (n * .8)), key = [W, H, DPR, word, hb.font].join();
@@ -1568,7 +1569,7 @@ function foilCache() {
 function drawFoil(t) {
   const F = foilCache(), n = F.letters.length, gap = F.fs * .04, [y0, y1] = bandY();
   let total = gap * (n - 1); for (const l of F.letters) total += l ? l.w : F.fs * .35;
-  let x = W / 2 - total / 2; const baseY = H * (W < H ? .26 : .31), floorY = lerp(y0, y1, .06);
+  const hd = headLayout(); let x = W / 2 - total / 2; const baseY = hd.y + hd.fs * hd.k * (W < H ? 1.5 : 1.38), floorY = lerp(y0, y1, .06);
   if (total + F.fs * 1.2 < W) for (const d of [-1, 1]) {                         // a heart foil each side, when there's room
     const hx = W / 2 + d * (total / 2 + F.fs * .42), hy = baseY + F.fs * .45 + Math.sin(t * 1.2 + d) * RK * 1.5;
     hbString(ctx, hx, hy + F.fs * .32, hx + d * RK * 3, floorY, RK * 2, t + d);
@@ -1773,7 +1774,7 @@ function hbdBack(t, dt) {                                    // behind everythin
     ctx.globalAlpha = fade;
     if (st === 'cake') ctx.drawImage(L.nc, W * .16, H * .2 + bob, L.w, L.nh);              // the flags say the rest
     else if (st === 'chalk') {}                                                               // the chalkboard says it all
-    else if (st === 'letters') { const k = W < H ? 1 : .9; ctx.drawImage(L.c, 0, 0, L.c.width, L.c.height, W * (1 - k) / 2, H * (W < H ? .07 : .02) + bob, L.w * k, L.h * k); }
+    else if (st === 'letters') { const { k, y } = headLayout(); ctx.drawImage(L.c, 0, 0, L.c.width, L.c.height, W * (1 - k) / 2, y + bob, L.w * k, L.h * k); }
     else {
       const ty = H * .08 + bob, sw = L.w * (st === 'night' ? .12 + .76 * fr : 1);
       ctx.drawImage(L.c, 0, 0, sw * DPR, L.c.height, 0, ty, sw, L.h);
