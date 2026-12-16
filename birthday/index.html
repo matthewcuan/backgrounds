@@ -118,6 +118,40 @@
   .help .x:hover { opacity: 1; }
   canvas.hand { cursor: pointer; }
   canvas.laser { cursor: none; }
+  #gift { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(25,12,14,.84); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); z-index: 9;
+          opacity: 0; pointer-events: none; transition: opacity .4s; }
+  #gift.open { opacity: 1; pointer-events: auto; cursor: pointer; }
+  #gift .gwrap { --k: 1; width: 760px; flex: none; transform: scale(var(--k)); text-align: center; }
+  #gift .ghead { font: 46px/1.4 Pacifico, "Brush Script MT", cursive; color: #ffe7a3; text-shadow: 0 3px 0 rgba(0,0,0,.3); opacity: 0; transform: translateY(-14px); transition: .5s .1s; }
+  #gift .gsub { font: 700 30px Caveat, "Segoe Print", cursive; color: #fff3dc; margin-top: -4px; opacity: 0; transition: .5s .3s; }
+  #gift.open .ghead, #gift.open .gsub { opacity: 1; transform: none; }
+  #gift .pair { position: relative; height: 470px; margin-top: 16px; }
+  #gift .slot { position: absolute; filter: drop-shadow(0 16px 22px rgba(0,0,0,.5)); opacity: 0; transition: transform .7s cubic-bezier(.2,1.3,.4,1), opacity .4s; }
+  #gift .s1 { left: 30px; top: 0; transform: translateY(260px) rotate(0) scale(.5); transition-delay: .35s; }
+  #gift .s2 { left: 130px; top: 232px; transform: translateY(160px) rotate(0) scale(.5); transition-delay: .55s; }
+  #gift.open .s1 { opacity: 1; transform: rotate(-5deg); }
+  #gift.open .s2 { opacity: 1; transform: rotate(3deg); }
+  #gift .tk { width: 600px; height: 220px; display: flex; border-radius: 14px; overflow: hidden; color: #f3d98b; text-align: left;
+          background: radial-gradient(circle at 20% 30%, rgba(255,255,255,.07), transparent 40%), repeating-linear-gradient(45deg, rgba(0,0,0,.06) 0 2px, transparent 2px 9px), #7a1426;
+          -webkit-mask: radial-gradient(circle at 488px 0, #0000 13px, #000 13.5px), radial-gradient(circle at 488px 100%, #0000 13px, #000 13.5px);
+          -webkit-mask-composite: source-in; mask-composite: intersect; }
+  #gift .tmain { position: relative; flex: 1; display: flex; padding: 16px 18px; gap: 14px; outline: 2px solid #d9b45a; outline-offset: -8px; }
+  #gift .tmain:after { content: ''; position: absolute; inset: 12px; border: 1px solid rgba(217,180,90,.5); pointer-events: none; }
+  #gift .art { width: 120px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: rgba(0,0,0,.18); }
+  #gift .art svg { height: 176px; }
+  #gift .txt { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  #gift .k { font: 700 12px "Cormorant Garamond", Georgia, serif; letter-spacing: 3.5px; text-transform: uppercase; }
+  #gift .title { font: italic 800 44px/1.02 "Playfair Display", Georgia, serif; margin: 6px 0 4px; color: #ffe7a3; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  #gift .venue { font: 700 17px "Cormorant Garamond", Georgia, serif; letter-spacing: 1.5px; }
+  #gift .info { display: flex; gap: 22px; margin-top: 12px; }
+  #gift .info div { font: 700 11px "Cormorant Garamond", Georgia, serif; letter-spacing: 2px; text-transform: uppercase; opacity: .85; }
+  #gift .info b { display: block; font: 600 17px "Playfair Display", Georgia, serif; letter-spacing: 0; text-transform: none; margin-top: 1px; }
+  #gift .stub { position: relative; width: 112px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #5e0f1d; }
+  #gift .stub:before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; border-left: 2px dashed #d9b45a; opacity: .55; }
+  #gift .adm { writing-mode: vertical-rl; transform: rotate(180deg); font: 800 15px "Playfair Display", Georgia, serif; letter-spacing: 4px; text-transform: uppercase; }
+  #gift .no { font: 700 13px "Cormorant Garamond", Georgia, serif; letter-spacing: 2px; }
+  #gift .hrt { font-size: 18px; }
+  #gift .gx { font: 13px "Segoe UI", sans-serif; color: #fff; opacity: .5; margin-top: 4px; }
   #note { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(25,15,12,.5); z-index: 9;
           opacity: 0; pointer-events: none; transition: opacity .35s; }
   #note.open { opacity: 1; pointer-events: auto; cursor: pointer; }
@@ -202,6 +236,14 @@
   </div>
   <div class="rs" style="margin-top:10px">Hide and seek: she hides while you count, then click where you think she is. Pick a toy in the menu: ball, frisbee (she catches it in the air), stick or squeaky duck. A thought bubble means she’s telling you what she’d like. Leave her be and she naps; move the mouse to wake her.</div>
 </div>
+<div id="gift"><div class="gwrap"><div class="ghead">Happy birthday, baby girl</div><div class="gsub">We’re going to the ballet ✨</div>
+<div class="pair"><div class="slot s1"><div class="tk"><div class="tmain"><div class="art"><svg viewBox="0 0 60 150" xmlns="http://www.w3.org/2000/svg"><rect x="17" y="4" width="26" height="30" rx="3" fill="#1d1a2b"/><rect x="17" y="27" width="26" height="6" fill="#e8c36d"/><circle cx="30" cy="16" r="3.2" fill="#e8c36d"/><path d="M30 4 q4 -6 1 -4" stroke="#c9384f" stroke-width="3" fill="none"/><rect x="19" y="33" width="22" height="22" rx="4" fill="#f6d2b8"/><circle cx="25" cy="41" r="1.8" fill="#1d1a2b"/><circle cx="35" cy="41" r="1.8" fill="#1d1a2b"/><circle cx="23" cy="46" r="2.4" fill="#f2a0a8" opacity=".7"/><circle cx="37" cy="46" r="2.4" fill="#f2a0a8" opacity=".7"/><path d="M22 47 q4 -3 8 0 q4 -3 8 0 q-4 3 -8 1 q-4 2 -8 -1z" fill="#fff"/><path d="M21 50 q9 14 18 0 z" fill="#fff"/><rect x="26" y="51" width="8" height="3" fill="#1d1a2b"/><path d="M15 62 q15 -8 30 0 l2 42 h-34 z" fill="#c9384f"/><path d="M15 62 l30 42 M45 62 l-30 42" stroke="#fff" stroke-width="3" opacity=".9"/><circle cx="30" cy="70" r="2" fill="#e8c36d"/><circle cx="30" cy="80" r="2" fill="#e8c36d"/><circle cx="30" cy="92" r="2" fill="#e8c36d"/><rect x="13" y="95" width="34" height="5" fill="#1d1a2b"/><rect x="27" y="94" width="6" height="7" fill="#e8c36d"/><ellipse cx="13" cy="63" rx="6" ry="3.4" fill="#e8c36d"/><ellipse cx="47" cy="63" rx="6" ry="3.4" fill="#e8c36d"/><rect x="7" y="64" width="7" height="30" rx="3" fill="#c9384f"/><rect x="46" y="64" width="7" height="30" rx="3" fill="#c9384f"/><circle cx="10.5" cy="96" r="3.4" fill="#f6d2b8"/><circle cx="49.5" cy="96" r="3.4" fill="#f6d2b8"/><rect x="18" y="104" width="10" height="30" fill="#3d5aa8"/><rect x="32" y="104" width="10" height="30" fill="#3d5aa8"/><path d="M16 132 h13 v12 h-15 z M31 132 h13 l2 12 h-15 z" fill="#1d1a2b"/></svg></div><div class="txt">
+    <div class="k">An evening at the ballet</div><div class="title">The Nutcracker</div><div class="venue">Dolby Theatre · Hollywood</div>
+    <div class="info"><div>Date<b>Sat · Dec 19</b></div><div>Curtain<b>7:30 PM</b></div><div>Seat<b>Yours ♥</b></div></div></div></div>
+    <div class="stub"><div class="adm">Admit one</div><div class="no">12 · 19</div><div class="hrt">♥</div></div></div></div><div class="slot s2"><div class="tk"><div class="tmain"><div class="art"><svg viewBox="0 0 60 150" xmlns="http://www.w3.org/2000/svg"><rect x="17" y="4" width="26" height="30" rx="3" fill="#1d1a2b"/><rect x="17" y="27" width="26" height="6" fill="#e8c36d"/><circle cx="30" cy="16" r="3.2" fill="#e8c36d"/><path d="M30 4 q4 -6 1 -4" stroke="#c9384f" stroke-width="3" fill="none"/><rect x="19" y="33" width="22" height="22" rx="4" fill="#f6d2b8"/><circle cx="25" cy="41" r="1.8" fill="#1d1a2b"/><circle cx="35" cy="41" r="1.8" fill="#1d1a2b"/><circle cx="23" cy="46" r="2.4" fill="#f2a0a8" opacity=".7"/><circle cx="37" cy="46" r="2.4" fill="#f2a0a8" opacity=".7"/><path d="M22 47 q4 -3 8 0 q4 -3 8 0 q-4 3 -8 1 q-4 2 -8 -1z" fill="#fff"/><path d="M21 50 q9 14 18 0 z" fill="#fff"/><rect x="26" y="51" width="8" height="3" fill="#1d1a2b"/><path d="M15 62 q15 -8 30 0 l2 42 h-34 z" fill="#c9384f"/><path d="M15 62 l30 42 M45 62 l-30 42" stroke="#fff" stroke-width="3" opacity=".9"/><circle cx="30" cy="70" r="2" fill="#e8c36d"/><circle cx="30" cy="80" r="2" fill="#e8c36d"/><circle cx="30" cy="92" r="2" fill="#e8c36d"/><rect x="13" y="95" width="34" height="5" fill="#1d1a2b"/><rect x="27" y="94" width="6" height="7" fill="#e8c36d"/><ellipse cx="13" cy="63" rx="6" ry="3.4" fill="#e8c36d"/><ellipse cx="47" cy="63" rx="6" ry="3.4" fill="#e8c36d"/><rect x="7" y="64" width="7" height="30" rx="3" fill="#c9384f"/><rect x="46" y="64" width="7" height="30" rx="3" fill="#c9384f"/><circle cx="10.5" cy="96" r="3.4" fill="#f6d2b8"/><circle cx="49.5" cy="96" r="3.4" fill="#f6d2b8"/><rect x="18" y="104" width="10" height="30" fill="#3d5aa8"/><rect x="32" y="104" width="10" height="30" fill="#3d5aa8"/><path d="M16 132 h13 v12 h-15 z M31 132 h13 l2 12 h-15 z" fill="#1d1a2b"/></svg></div><div class="txt">
+    <div class="k">An evening at the ballet</div><div class="title">The Nutcracker</div><div class="venue">Dolby Theatre · Hollywood</div>
+    <div class="info"><div>Date<b>Sat · Dec 19</b></div><div>Curtain<b>7:30 PM</b></div><div>Seat<b>Mine ♥</b></div></div></div></div>
+    <div class="stub"><div class="adm">Admit one</div><div class="no">12 · 19</div><div class="hrt">♥</div></div></div></div></div><div class="gx">click anywhere to close</div></div></div>
 <div id="note"><div class="card"><div class="nt"></div><div class="nb"></div><div class="ns"></div><div class="nx">tap anywhere to close</div></div></div>
 <script>
 // Cavapoo: an original sketch-style puppy follows the mouse through cozy scenes whose
@@ -1299,7 +1341,7 @@ function hbdFonts() {                                       // two web fonts, fe
   if (hb.font) return;
   hb.font = 1;
   const l = document.createElement('link'); l.rel = 'stylesheet';
-  l.href = 'https://fonts.googleapis.com/css2?family=Pacifico&family=Caveat:wght@700&family=Fredoka:wght@700&display=swap';
+  l.href = 'https://fonts.googleapis.com/css2?family=Pacifico&family=Caveat:wght@700&family=Fredoka:wght@700&family=Playfair+Display:ital,wght@0,600;1,800&family=Cormorant+Garamond:wght@700&display=swap';
   document.head.appendChild(l);
   const done = () => { if (hb.font !== 2) { hb.font = 2; hb.cache = null; } };
   l.onload = () => Promise.all([document.fonts.load('40px Pacifico'), document.fonts.load('700 40px Caveat'), document.fonts.load('700 40px Fredoka')]).then(done, done);
@@ -1395,7 +1437,7 @@ function hbAnchor() {
 const BUNCH = [[-16, -112, 0], [0, -128, 1], [15, -114, 2], [-6, -96, 3], [9, -92, 4], [-24, -88, 5], [22, -90, 0]];
 function drawBunch(t) {
   const a = hbAnchor(); if (!a) return;
-  const s = depthS(a.y) * 1.1, ky = a.y - 30 * s;
+  const s = depthS(a.y) * 1.1, gs = s * 1.4, ky = a.y - 27 * gs;
   for (let i = 0; i < BUNCH.length; i++) {
     if (hb.bunch[i] > t) continue;                          // let go of; a new one fills in shortly
     const [dx, dy, ci] = BUNCH[i], sw = Math.sin(t * .9 + i * 1.3) * 3 * s;
@@ -1404,8 +1446,59 @@ function drawBunch(t) {
     const hr = hbdStyle() === 'hearts';
     hbBalloon(ctx, bx, by, r, oc((hr ? HEART_COLS : HBD_COLS)[ci]), sw * .02 / s, hr);
   }
-  if (hbdStyle() === 'hearts') hbGift(ctx, a.x, a.y, s * .9, '#f7c6d4', '#e86b7e'); else hbGift(ctx, a.x, a.y, s * .9, '#7fa8ff', '#f2d27a');
+  if (hbdStyle() === 'hearts') drawPresent(a.x, a.y, gs, '#f7c6d4', '#e86b7e', t); else drawPresent(a.x, a.y, gs, '#7fa8ff', '#f2d27a', t);
 }
+function drawPresent(x, y, s, col, rib, t) {             // the present: its lid pops off to show two tickets
+  const op = hb.giftAt, k = op ? clamp((t - op) / .6, 0, 1) : 0, g = ctx;
+  g.save(); g.translate(x, y); g.scale(s, s); g.lineWidth = 2.2; g.strokeStyle = HB_LINE; g.lineJoin = 'round';
+  g.fillStyle = 'rgba(30,20,15,0.22)'; g.beginPath(); g.ellipse(0, 1, 18, 3.5, 0, 0, TAU); g.fill();
+  if (op) for (let i = 0; i < 2; i++) {                                           // the tickets, peeking out
+    g.save(); g.translate(-4 + i * 8, -20 - 7 * k); g.rotate(-.28 + i * .45);
+    g.fillStyle = '#7a1426'; g.fillRect(-5.5, -13, 11, 15); g.strokeStyle = '#d9b45a'; g.lineWidth = 1.2; g.strokeRect(-5.5, -13, 11, 15);
+    g.beginPath(); g.moveTo(-5.5, -8); g.lineTo(5.5, -8); g.stroke(); g.restore();
+  }
+  g.strokeStyle = HB_LINE; g.lineWidth = 2.2;
+  g.fillStyle = oc(col); g.fillRect(-13, -22, 26, 22); g.strokeRect(-13, -22, 26, 22);
+  g.fillStyle = oc(rib); g.fillRect(-2.5, -22, 5, 22);
+  const lid = () => {
+    g.fillStyle = oc(col); g.fillRect(-15, -5, 30, 6); g.strokeRect(-15, -5, 30, 6);
+    g.fillStyle = oc(rib); g.fillRect(-2.5, -5, 5, 6);
+    g.beginPath(); g.ellipse(-5, -8, 5, 3, -.4, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.ellipse(5, -8, 5, 3, .4, 0, TAU); g.fill(); g.stroke();
+  };
+  g.save();
+  if (!op) { const w = Math.sin(t * 3) * .05 * (Math.sin(t * .7) > .6 ? 1 : 0); g.translate(0, -22); g.rotate(w); }    // a little wiggle now and then
+  else g.translate(lerp(0, 25, k), lerp(-22, 0, k) - Math.sin(k * Math.PI) * 22), g.rotate(lerp(0, .55, k));
+  lid(); g.restore(); g.restore();
+  if (!op) {                                                                       // "open me"
+    const bob = Math.sin(t * 2.2 + 1) * RK * .9, ty = y - 42 * s + bob, fsz = Math.max(18, 8 * s);
+    g.font = `700 ${fsz}px ${HAND}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
+    g.strokeStyle = HB_LINE; g.lineWidth = fsz * .2; g.strokeText('open me', x, ty); g.fillStyle = '#fff8ee'; g.fillText('open me', x, ty);
+    const kk = (Math.sin(t * 3.4) + 1) / 2; g.fillStyle = `rgba(255,240,190,${(.4 + .6 * kk).toFixed(2)})`; star(g, x + 17 * s, y - 30 * s, (1 + kk * 1.2) * s);
+  }
+}
+function presentHit(x, y) {
+  const a = hbAnchor(); if (!a || hbdStyle() === 'cake') return false;
+  const s = depthS(a.y) * 1.1 * 1.4; return Math.abs(x - a.x) < 18 * s && y > a.y - 36 * s && y < a.y + 4 * s;
+}
+const giftEl = document.getElementById('gift');
+function openGift() {
+  const t = performance.now() / 1000, a = hbAnchor();
+  const show = () => {
+    const k = Math.min(1.15, innerWidth * .94 / 760, innerHeight * .92 / 650);
+    giftEl.querySelector('.gwrap').style.setProperty('--k', k);
+    giftEl.querySelector('.gx').textContent = TOUCH ? 'tap anywhere to close' : 'click anywhere to close';
+    giftEl.classList.add('open'); hb.giftT = performance.now();
+  };
+  if (!hb.giftAt) {
+    hb.giftAt = t; const s = depthS(a.y) * 1.54;
+    hbConfetti(a.x, a.y - 30 * s, 60, 1.5); sfx('chime');
+    if (pup.mode === 'sleep') wakeUp(); bark('yay!'); pup.vz = 460;
+    setTimeout(show, 750);
+  } else show();
+}
+function closeGift() { giftEl.classList.remove('open'); }
+giftEl.addEventListener('click', () => { if (performance.now() - (hb.giftT || 0) > 450) closeGift(); });
+
 function bunchHit(x, y, t) {
   const a = hbAnchor(); if (!a || hbdStyle() === 'cake') return -1;
   const s = depthS(a.y) * 1.1;
@@ -1815,6 +1908,7 @@ function hbdClick(x, y) {                                    // true when the cl
   if (hol !== HBD) return false;
   const t = performance.now() / 1000, st = hbdStyle();
   if (envHit(x, y)) { openNote(); return true; }
+  if (presentHit(x, y)) { openGift(); return true; }
   if (st === 'letters') { const li = foilHit(x, y); if (li >= 0) { hb.spin[li] = t; hbConfetti(x, y, 14); sfx('squeak'); return true; } }
   if (st === 'chalk' && easelHit(x, y)) { hearts(x, y, 3, 1.2); bark('♥'); return true; }
   const fi = floaterHit(x, y);
@@ -2454,7 +2548,8 @@ canvas.addEventListener('pointerdown', e => {
   const dbl = now - lastDown.t < 380 && Math.hypot(x - lastDown.x, y - lastDown.y) < 40;
   lastDown.t = dbl ? 0 : now; lastDown.x = x; lastDown.y = y;
   if (hiding()) { hideClick(x, y); return; }
-  if (hol === HBD && envHit(x, y)) { openNote(); return; }        // the love letter comes first, even with her sitting on it
+  if (hol === HBD && envHit(x, y)) { openNote(); return; }
+  if (hol === HBD && presentHit(x, y)) { openGift(); return; }        // the love letter comes first, even with her sitting on it
   const onPup = p.mode === 'belly' ? Math.hypot(x - p.x, y - (p.y - 22 * p.s)) < 80 * p.s
               : p.mode === 'sleep' ? Math.hypot(x - p.x, y - (p.y - 25 * p.s)) < 80 * p.s
               : Math.hypot(x - p.x, y - (p.y - 60 * p.s - p.z * p.s)) < 75 * p.s;
@@ -4528,7 +4623,7 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.target === nameEl || e.target === bdayEl) return;
   noteInput();
   if (ARROWS[e.key]) { keys.add(e.key); e.preventDefault(); if (pup.mode === 'sleep') wakeUp(); releaseStay(false); return; }
-  if (e.key === 'Escape') { closeNote(); setHelp(false); setMenu(false); return; }
+  if (e.key === 'Escape') { closeNote(); closeGift(); setHelp(false); setMenu(false); return; }
   if (e.repeat) return;
   const k = e.key === ' ' ? 'space' : e.key.toLowerCase();
   const act = {
