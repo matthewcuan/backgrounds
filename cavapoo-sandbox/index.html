@@ -120,40 +120,58 @@
   .help .x:hover { opacity: 1; }
   canvas.hand { cursor: pointer; }
   canvas.laser { cursor: none; }
-  #gift { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(25,12,14,.84); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); z-index: 9;
+  .gov { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(25,12,14,.84); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); z-index: 9;
           opacity: 0; pointer-events: none; transition: opacity .4s; }
-  #gift.open { opacity: 1; pointer-events: auto; cursor: pointer; }
-  #gift .gwrap { --k: 1; width: 760px; flex: none; transform: scale(var(--k)); text-align: center; }
-  #gift .ghead { font: 46px/1.4 Pacifico, "Brush Script MT", cursive; color: #ffe7a3; text-shadow: 0 3px 0 rgba(0,0,0,.3); opacity: 0; transform: translateY(-14px); transition: .5s .1s; }
-  #gift .gsub { font: 700 30px Caveat, "Segoe Print", cursive; color: #fff3dc; margin-top: -4px; opacity: 0; transition: .5s .3s; }
-  #gift.open .ghead, #gift.open .gsub { opacity: 1; transform: none; }
-  #gift .pair { position: relative; height: 470px; margin-top: 16px; }
-  #gift .slot { position: absolute; filter: drop-shadow(0 16px 22px rgba(0,0,0,.5)); opacity: 0; transition: transform .7s cubic-bezier(.2,1.3,.4,1), opacity .4s; }
-  #gift .s1 { left: 30px; top: 0; transform: translateY(260px) rotate(0) scale(.5); transition-delay: .35s; }
-  #gift .s2 { left: 130px; top: 232px; transform: translateY(160px) rotate(0) scale(.5); transition-delay: .55s; }
-  #gift.open .s1 { opacity: 1; transform: rotate(-5deg); }
-  #gift.open .s2 { opacity: 1; transform: rotate(3deg); }
-  #gift .tk { width: 600px; height: 220px; display: flex; border-radius: 14px; overflow: hidden; color: #f3d98b; text-align: left;
+  .gov.open { opacity: 1; pointer-events: auto; cursor: pointer; }
+  .gov .gwrap { --k: 1; width: 760px; flex: none; transform: scale(var(--k)); text-align: center; }
+  .gov .ghead { font: 46px/1.4 Pacifico, "Brush Script MT", cursive; color: #ffe7a3; text-shadow: 0 3px 0 rgba(0,0,0,.3); opacity: 0; transform: translateY(-14px); transition: .5s .1s; }
+  .gov .gsub { font: 700 30px Caveat, "Segoe Print", cursive; color: #fff3dc; margin-top: -4px; opacity: 0; transition: .5s .3s; }
+  .gov.open .ghead, .gov.open .gsub { opacity: 1; transform: none; }
+  .gov .pair { position: relative; height: 470px; margin-top: 16px; }
+  .gov .slot { position: absolute; filter: drop-shadow(0 16px 22px rgba(0,0,0,.5)); opacity: 0; transition: transform .7s cubic-bezier(.2,1.3,.4,1), opacity .4s; }
+  .gov .s1 { left: 30px; top: 0; transform: translateY(260px) rotate(0) scale(.5); transition-delay: .35s; }
+  .gov .s2 { left: 130px; top: 232px; transform: translateY(160px) rotate(0) scale(.5); transition-delay: .55s; }
+  .gov.open .s1 { opacity: 1; transform: rotate(-5deg); }
+  .gov.open .s2 { opacity: 1; transform: rotate(3deg); }
+  .gov .tk { width: 600px; height: 220px; display: flex; border-radius: 14px; overflow: hidden; color: #f3d98b; text-align: left;
           background: radial-gradient(circle at 20% 30%, rgba(255,255,255,.07), transparent 40%), repeating-linear-gradient(45deg, rgba(0,0,0,.06) 0 2px, transparent 2px 9px), #7a1426;
           -webkit-mask: radial-gradient(circle at 488px 0, #0000 13px, #000 13.5px), radial-gradient(circle at 488px 100%, #0000 13px, #000 13.5px);
           -webkit-mask-composite: source-in; mask-composite: intersect; }
-  #gift .tmain { position: relative; flex: 1; display: flex; padding: 16px 18px; gap: 14px; outline: 2px solid #d9b45a; outline-offset: -8px; }
-  #gift .tmain:after { content: ''; position: absolute; inset: 12px; border: 1px solid rgba(217,180,90,.5); pointer-events: none; }
-  #gift .art { width: 120px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: rgba(0,0,0,.18); }
-  #gift .art svg { height: 176px; }
-  #gift .txt { flex: 1; display: flex; flex-direction: column; justify-content: center; }
-  #gift .k { font: 700 12px "Cormorant Garamond", Georgia, serif; letter-spacing: 3.5px; text-transform: uppercase; }
-  #gift .title { font: italic 800 44px/1.02 "Playfair Display", Georgia, serif; margin: 6px 0 4px; color: #ffe7a3; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
-  #gift .venue { font: 700 17px "Cormorant Garamond", Georgia, serif; letter-spacing: 1.5px; }
-  #gift .info { display: flex; gap: 22px; margin-top: 12px; }
-  #gift .info div { font: 700 11px "Cormorant Garamond", Georgia, serif; letter-spacing: 2px; text-transform: uppercase; opacity: .85; }
-  #gift .info b { display: block; font: 600 17px "Playfair Display", Georgia, serif; letter-spacing: 0; text-transform: none; margin-top: 1px; }
-  #gift .stub { position: relative; width: 112px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #5e0f1d; }
-  #gift .stub:before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; border-left: 2px dashed #d9b45a; opacity: .55; }
-  #gift .adm { writing-mode: vertical-rl; transform: rotate(180deg); font: 800 15px "Playfair Display", Georgia, serif; letter-spacing: 4px; text-transform: uppercase; }
-  #gift .no { font: 700 13px "Cormorant Garamond", Georgia, serif; letter-spacing: 2px; }
-  #gift .hrt { font-size: 18px; }
-  #gift .gx { font: 13px "Segoe UI", sans-serif; color: #fff; opacity: .5; margin-top: 4px; }
+  .gov .tmain { position: relative; flex: 1; display: flex; padding: 16px 18px; gap: 14px; outline: 2px solid #d9b45a; outline-offset: -8px; }
+  .gov .tmain:after { content: ''; position: absolute; inset: 12px; border: 1px solid rgba(217,180,90,.5); pointer-events: none; }
+  .gov .art { width: 120px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: rgba(0,0,0,.18); }
+  .gov .art svg { height: 176px; }
+  .gov .txt { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .gov .k { font: 700 12px "Cormorant Garamond", Georgia, serif; letter-spacing: 3.5px; text-transform: uppercase; }
+  .gov .title { font: italic 800 44px/1.02 "Playfair Display", Georgia, serif; margin: 6px 0 4px; color: #ffe7a3; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .gov .venue { font: 700 17px "Cormorant Garamond", Georgia, serif; letter-spacing: 1.5px; }
+  .gov .info { display: flex; gap: 22px; margin-top: 12px; }
+  .gov .info div { font: 700 11px "Cormorant Garamond", Georgia, serif; letter-spacing: 2px; text-transform: uppercase; opacity: .85; }
+  .gov .info b { display: block; font: 600 17px "Playfair Display", Georgia, serif; letter-spacing: 0; text-transform: none; margin-top: 1px; }
+  .gov .stub { position: relative; width: 112px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #5e0f1d; }
+  .gov .stub:before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; border-left: 2px dashed #d9b45a; opacity: .55; }
+  .gov .adm { writing-mode: vertical-rl; transform: rotate(180deg); font: 800 15px "Playfair Display", Georgia, serif; letter-spacing: 4px; text-transform: uppercase; }
+  .gov .no { font: 700 13px "Cormorant Garamond", Georgia, serif; letter-spacing: 2px; }
+  .gov .hrt { font-size: 18px; }
+  .gov .gx { font: 13px "Segoe UI", sans-serif; color: #fff; opacity: .5; margin-top: 4px; }
+  #gift2 { background: rgba(8,4,20,.86); }
+  #gift2 .ghead { color: #ff7ad9; text-shadow: 0 0 18px rgba(255,79,216,.6), 0 3px 0 rgba(0,0,0,.35); }
+  #gift2 .gsub { color: #dff6ff; }
+  #gift2 .tk { color: #cfe9ff; background: radial-gradient(circle at 85% 20%, rgba(79,227,255,.22), transparent 45%), radial-gradient(circle at 10% 90%, rgba(255,79,216,.25), transparent 50%),
+          repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 4px), #120a24; }
+  #gift2 .tmain { outline-color: #ff4fd8; }
+  #gift2 .tmain:after { border-color: rgba(79,227,255,.55); }
+  #gift2 .art { background: radial-gradient(circle, rgba(255,79,216,.18), rgba(0,0,0,.35)); }
+  #gift2 .k { font: 800 12px Orbitron, "Segoe UI", sans-serif; letter-spacing: 3px; color: #4fe3ff; }
+  #gift2 .title { font: 900 50px/1.05 Orbitron, "Arial Black", Impact, sans-serif; letter-spacing: 3px; margin: 8px 0 6px; color: #fff; text-shadow: 0 0 6px #ff4fd8, 0 0 18px #ff4fd8, 0 0 34px rgba(79,227,255,.7); }
+  #gift2 .venue { white-space: nowrap; font: 700 14px Orbitron, "Segoe UI", sans-serif; letter-spacing: 1.5px; color: #ffd1f3; }
+  #gift2 .info div { font: 700 10px Orbitron, "Segoe UI", sans-serif; color: #4fe3ff; }
+  #gift2 .info b { font: 700 17px "Segoe UI", system-ui, sans-serif; color: #fff; }
+  #gift2 .stub { background: #1d0f38; }
+  #gift2 .stub:before { border-left-color: #ff4fd8; opacity: .8; }
+  #gift2 .adm { font: 800 13px Orbitron, "Segoe UI", sans-serif; color: #4fe3ff; }
+  #gift2 .no { font: 700 12px Orbitron, "Segoe UI", sans-serif; color: #ffd1f3; }
+  #gift2 .hrt { color: #ff4fd8; text-shadow: 0 0 8px #ff4fd8; }
   #note { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(25,15,12,.5); z-index: 9;
           opacity: 0; pointer-events: none; transition: opacity .35s; }
   #note.open { opacity: 1; pointer-events: auto; cursor: pointer; }
@@ -239,7 +257,7 @@
   </div>
   <div class="rs" style="margin-top:10px">Hide and seek: she hides while you count, then click where you think she is. Pick a toy in the menu: ball, frisbee (she catches it in the air), stick or squeaky duck. A thought bubble means she’s telling you what she’d like. Leave her be and she naps; move the mouse to wake her.</div>
 </div>
-<div id="gift"><div class="gwrap"><div class="ghead">Happy birthday, baby girl</div><div class="gsub">We’re going to the ballet ✨</div>
+<div id="gift" class="gov"><div class="gwrap"><div class="ghead">Happy birthday, baby girl</div><div class="gsub">We’re going to the ballet ✨</div>
 <div class="pair"><div class="slot s1"><div class="tk"><div class="tmain"><div class="art"><svg viewBox="0 0 60 150" xmlns="http://www.w3.org/2000/svg"><rect x="17" y="4" width="26" height="30" rx="3" fill="#1d1a2b"/><rect x="17" y="27" width="26" height="6" fill="#e8c36d"/><circle cx="30" cy="16" r="3.2" fill="#e8c36d"/><path d="M30 4 q4 -6 1 -4" stroke="#c9384f" stroke-width="3" fill="none"/><rect x="19" y="33" width="22" height="22" rx="4" fill="#f6d2b8"/><circle cx="25" cy="41" r="1.8" fill="#1d1a2b"/><circle cx="35" cy="41" r="1.8" fill="#1d1a2b"/><circle cx="23" cy="46" r="2.4" fill="#f2a0a8" opacity=".7"/><circle cx="37" cy="46" r="2.4" fill="#f2a0a8" opacity=".7"/><path d="M22 47 q4 -3 8 0 q4 -3 8 0 q-4 3 -8 1 q-4 2 -8 -1z" fill="#fff"/><path d="M21 50 q9 14 18 0 z" fill="#fff"/><rect x="26" y="51" width="8" height="3" fill="#1d1a2b"/><path d="M15 62 q15 -8 30 0 l2 42 h-34 z" fill="#c9384f"/><path d="M15 62 l30 42 M45 62 l-30 42" stroke="#fff" stroke-width="3" opacity=".9"/><circle cx="30" cy="70" r="2" fill="#e8c36d"/><circle cx="30" cy="80" r="2" fill="#e8c36d"/><circle cx="30" cy="92" r="2" fill="#e8c36d"/><rect x="13" y="95" width="34" height="5" fill="#1d1a2b"/><rect x="27" y="94" width="6" height="7" fill="#e8c36d"/><ellipse cx="13" cy="63" rx="6" ry="3.4" fill="#e8c36d"/><ellipse cx="47" cy="63" rx="6" ry="3.4" fill="#e8c36d"/><rect x="7" y="64" width="7" height="30" rx="3" fill="#c9384f"/><rect x="46" y="64" width="7" height="30" rx="3" fill="#c9384f"/><circle cx="10.5" cy="96" r="3.4" fill="#f6d2b8"/><circle cx="49.5" cy="96" r="3.4" fill="#f6d2b8"/><rect x="18" y="104" width="10" height="30" fill="#3d5aa8"/><rect x="32" y="104" width="10" height="30" fill="#3d5aa8"/><path d="M16 132 h13 v12 h-15 z M31 132 h13 l2 12 h-15 z" fill="#1d1a2b"/></svg></div><div class="txt">
     <div class="k">An evening at the ballet</div><div class="title">The Nutcracker</div><div class="venue">Dolby Theatre · Hollywood</div>
     <div class="info"><div>Date<b>Sat · Dec 19</b></div><div>Curtain<b>7:30 PM</b></div><div>Seat<b>Yours ♥</b></div></div></div></div>
@@ -247,6 +265,7 @@
     <div class="k">An evening at the ballet</div><div class="title">The Nutcracker</div><div class="venue">Dolby Theatre · Hollywood</div>
     <div class="info"><div>Date<b>Sat · Dec 19</b></div><div>Curtain<b>7:30 PM</b></div><div>Seat<b>Mine ♥</b></div></div></div></div>
     <div class="stub"><div class="adm">Admit one</div><div class="no">12 · 19</div><div class="hrt">♥</div></div></div></div></div><div class="gx">click anywhere to close</div></div></div>
+<div id="gift2" class="gov"><div class="gwrap"><div class="ghead">And one more thing…</div><div class="gsub">Slander, the day after Christmas 🎧</div><div class="pair"><div class="slot s1"><div class="tk"><div class="tmain"><div class="art" style="flex-direction:column"><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="height:104px"><circle cx="50" cy="50" r="46" fill="#0a0614" stroke="#ff4fd8" stroke-width="2.5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#2b1d4a" stroke-width="1.5"/><circle cx="50" cy="50" r="31" fill="none" stroke="#2b1d4a" stroke-width="1.5"/><circle cx="50" cy="50" r="24" fill="none" stroke="#2b1d4a" stroke-width="1.5"/><path d="M22 30 a34 34 0 0 1 20 -14" stroke="#4fe3ff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".8"/><circle cx="50" cy="50" r="14" fill="#ff4fd8"/><circle cx="50" cy="50" r="3" fill="#0a0614"/><text x="50" y="47" font-size="6" text-anchor="middle" fill="#0a0614" font-family="sans-serif" font-weight="900">♥</text></svg><svg viewBox="0 0 100 26" xmlns="http://www.w3.org/2000/svg" style="height:26px;margin-top:10px"><rect x="2" y="18" width="6" height="8" rx="1.5" fill="#4fe3ff"/><rect x="11" y="11" width="6" height="15" rx="1.5" fill="#ff4fd8"/><rect x="20" y="4" width="6" height="22" rx="1.5" fill="#4fe3ff"/><rect x="29" y="14" width="6" height="12" rx="1.5" fill="#ff4fd8"/><rect x="38" y="0" width="6" height="26" rx="1.5" fill="#4fe3ff"/><rect x="47" y="8" width="6" height="18" rx="1.5" fill="#ff4fd8"/><rect x="56" y="16" width="6" height="10" rx="1.5" fill="#4fe3ff"/><rect x="65" y="6" width="6" height="20" rx="1.5" fill="#ff4fd8"/><rect x="74" y="12" width="6" height="14" rx="1.5" fill="#4fe3ff"/><rect x="83" y="20" width="6" height="6" rx="1.5" fill="#ff4fd8"/><rect x="92" y="10" width="6" height="16" rx="1.5" fill="#4fe3ff"/></svg></div><div class="txt"><div class="k">Live · one night only</div><div class="title">SLANDER</div><div class="venue">Reframe Studios · Los Angeles</div><div class="info"><div>Date<b>Sat · Dec 26</b></div><div>Time<b>10:00 PM</b></div><div>Ticket<b>Yours ♥</b></div></div></div></div><div class="stub"><div class="adm">Admit one</div><div class="no">12 · 26</div><div class="hrt">♥</div></div></div></div><div class="slot s2"><div class="tk"><div class="tmain"><div class="art" style="flex-direction:column"><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="height:104px"><circle cx="50" cy="50" r="46" fill="#0a0614" stroke="#ff4fd8" stroke-width="2.5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#2b1d4a" stroke-width="1.5"/><circle cx="50" cy="50" r="31" fill="none" stroke="#2b1d4a" stroke-width="1.5"/><circle cx="50" cy="50" r="24" fill="none" stroke="#2b1d4a" stroke-width="1.5"/><path d="M22 30 a34 34 0 0 1 20 -14" stroke="#4fe3ff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".8"/><circle cx="50" cy="50" r="14" fill="#ff4fd8"/><circle cx="50" cy="50" r="3" fill="#0a0614"/><text x="50" y="47" font-size="6" text-anchor="middle" fill="#0a0614" font-family="sans-serif" font-weight="900">♥</text></svg><svg viewBox="0 0 100 26" xmlns="http://www.w3.org/2000/svg" style="height:26px;margin-top:10px"><rect x="2" y="18" width="6" height="8" rx="1.5" fill="#4fe3ff"/><rect x="11" y="11" width="6" height="15" rx="1.5" fill="#ff4fd8"/><rect x="20" y="4" width="6" height="22" rx="1.5" fill="#4fe3ff"/><rect x="29" y="14" width="6" height="12" rx="1.5" fill="#ff4fd8"/><rect x="38" y="0" width="6" height="26" rx="1.5" fill="#4fe3ff"/><rect x="47" y="8" width="6" height="18" rx="1.5" fill="#ff4fd8"/><rect x="56" y="16" width="6" height="10" rx="1.5" fill="#4fe3ff"/><rect x="65" y="6" width="6" height="20" rx="1.5" fill="#ff4fd8"/><rect x="74" y="12" width="6" height="14" rx="1.5" fill="#4fe3ff"/><rect x="83" y="20" width="6" height="6" rx="1.5" fill="#ff4fd8"/><rect x="92" y="10" width="6" height="16" rx="1.5" fill="#4fe3ff"/></svg></div><div class="txt"><div class="k">Live · one night only</div><div class="title">SLANDER</div><div class="venue">Reframe Studios · Los Angeles</div><div class="info"><div>Date<b>Sat · Dec 26</b></div><div>Time<b>10:00 PM</b></div><div>Ticket<b>Mine ♥</b></div></div></div></div><div class="stub"><div class="adm">Admit one</div><div class="no">12 · 26</div><div class="hrt">♥</div></div></div></div></div><div class="gx">click anywhere to close</div></div></div>
 <div id="note"><div class="card"><div class="nt"></div><div class="nb"></div><div class="ns"></div><div class="nx">tap anywhere to close</div></div></div>
 <script>
 // Cavapoo: an original sketch-style puppy follows the mouse through cozy scenes whose
@@ -1345,7 +1364,7 @@ function hbdFonts() {                                       // two web fonts, fe
   if (hb.font) return;
   hb.font = 1;
   const l = document.createElement('link'); l.rel = 'stylesheet';
-  l.href = 'https://fonts.googleapis.com/css2?family=Pacifico&family=Caveat:wght@700&family=Fredoka:wght@700&family=Playfair+Display:ital,wght@0,600;1,800&family=Cormorant+Garamond:wght@700&display=swap';
+  l.href = 'https://fonts.googleapis.com/css2?family=Pacifico&family=Caveat:wght@700&family=Fredoka:wght@700&family=Playfair+Display:ital,wght@0,600;1,800&family=Cormorant+Garamond:wght@700&family=Orbitron:wght@700;800;900&display=swap';
   document.head.appendChild(l);
   const done = () => { if (hb.font !== 2) { hb.font = 2; hb.cache = null; } };
   l.onload = () => Promise.all([document.fonts.load('40px Pacifico'), document.fonts.load('700 40px Caveat'), document.fonts.load('700 40px Fredoka')]).then(done, done);
@@ -1451,6 +1470,7 @@ function drawBunch(t) {
     hbBalloon(ctx, bx, by, r, oc((hr ? HEART_COLS : HBD_COLS)[ci]), sw * .02 / s, hr);
   }
   if (hbdStyle() === 'hearts') drawPresent(a.x, a.y, gs, '#f7c6d4', '#e86b7e', t); else drawPresent(a.x, a.y, gs, '#7fa8ff', '#f2d27a', t);
+  const b = gift2Spot(); if (b) drawPresent2(b.x, b.y, b.s, t);
 }
 function drawPresent(x, y, s, col, rib, t) {             // the present: its lid pops off to show two tickets
   const op = hb.giftAt, k = op ? clamp((t - op) / .6, 0, 1) : 0, g = ctx;
@@ -1502,6 +1522,64 @@ function openGift() {
 }
 function closeGift() { giftEl.classList.remove('open'); }
 giftEl.addEventListener('click', () => { if (performance.now() - (hb.giftT || 0) > 450) closeGift(); });
+
+// the second, smaller present: two tickets to Slander
+function gift2Spot() {
+  const a = hbAnchor(); if (!a || hbdStyle() === 'cake') return null;
+  const s = depthS(a.y) * 1.1 * 1.4, dir = a.x > W / 2 ? -1 : 1;
+  return { x: a.x + dir * 36 * s, y: a.y + 3 * s, s: s * .8 };
+}
+function drawPresent2(x, y, s, t) {
+  const op = hb.gift2At, k = op ? clamp((t - op) / .6, 0, 1) : 0, g = ctx;
+  g.save(); g.translate(x, y); g.scale(s, s); g.lineWidth = 2.4; g.strokeStyle = HB_LINE; g.lineJoin = 'round';
+  g.fillStyle = 'rgba(30,20,15,0.22)'; g.beginPath(); g.ellipse(0, 1, 18, 3.5, 0, 0, TAU); g.fill();
+  if (op) for (let i = 0; i < 2; i++) {                                           // the tickets, peeking out
+    g.save(); g.translate(-4 + i * 8, -20 - 7 * k); g.rotate(-.28 + i * .45);
+    g.fillStyle = '#120a24'; g.fillRect(-5.5, -13, 11, 15); g.strokeStyle = '#ff4fd8'; g.lineWidth = 1.3; g.strokeRect(-5.5, -13, 11, 15);
+    g.strokeStyle = '#4fe3ff'; g.beginPath(); g.moveTo(-5.5, -8); g.lineTo(5.5, -8); g.stroke(); g.restore();
+  }
+  g.strokeStyle = HB_LINE; g.lineWidth = 2.4;
+  g.fillStyle = oc('#3a2466'); g.fillRect(-13, -22, 26, 22); g.strokeRect(-13, -22, 26, 22);
+  g.fillStyle = oc('#ff4fd8'); g.fillRect(-2.5, -22, 5, 22);
+  g.fillStyle = 'rgba(79,227,255,.85)'; for (const [dx, dy] of [[-8, -15], [7, -6], [-7, -5], [8, -17]]) { g.beginPath(); g.arc(dx, dy, 1.3, 0, TAU); g.fill(); }
+  g.save();
+  if (!op) { const w = Math.sin(t * 3.4 + 2) * .06 * (Math.sin(t * .6 + 2) > .6 ? 1 : 0); g.translate(0, -22); g.rotate(w); }
+  else g.translate(lerp(0, -25, k), lerp(-22, 0, k) - Math.sin(k * Math.PI) * 22), g.rotate(lerp(0, -.55, k));
+  g.fillStyle = oc('#3a2466'); g.fillRect(-15, -5, 30, 6); g.strokeRect(-15, -5, 30, 6);
+  g.fillStyle = oc('#ff4fd8'); g.fillRect(-2.5, -5, 5, 6);
+  g.beginPath(); g.ellipse(-5, -8, 5, 3, -.4, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.ellipse(5, -8, 5, 3, .4, 0, TAU); g.fill(); g.stroke();
+  g.restore(); g.restore();
+  if (!op) {                                                                       // a twinkle, and "one more" once the big one is open
+    const kk = (Math.sin(t * 3.1 + 1) + 1) / 2; g.fillStyle = `rgba(255,150,235,${(.35 + .65 * kk).toFixed(2)})`; star(g, x - 15 * s, y - 31 * s, (1 + kk * 1.3) * s);
+    if (hb.giftAt) {
+      const ty = y - 40 * s + Math.sin(t * 2.2) * RK * .9, fsz = Math.max(18, 10.5 * s);
+      g.font = `700 ${fsz}px ${HAND}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
+      g.strokeStyle = HB_LINE; g.lineWidth = fsz * .2; g.strokeText('one more', x, ty); g.fillStyle = '#ffd1f3'; g.fillText('one more', x, ty);
+    }
+  }
+}
+function present2Hit(x, y) {
+  const b = gift2Spot(); if (!b) return false;
+  return Math.abs(x - b.x) < 18 * b.s && y > b.y - 36 * b.s && y < b.y + 4 * b.s;
+}
+const gift2El = document.getElementById('gift2');
+function openGift2() {
+  const t = performance.now() / 1000, b = gift2Spot();
+  const show = () => {
+    const k = Math.min(1.15, innerWidth * .94 / 760, innerHeight * .92 / 650);
+    gift2El.querySelector('.gwrap').style.setProperty('--k', k);
+    gift2El.querySelector('.gx').textContent = TOUCH ? 'tap anywhere to close' : 'click anywhere to close';
+    gift2El.classList.add('open'); hb.gift2T = performance.now();
+  };
+  if (!hb.gift2At) {
+    hb.gift2At = t;
+    if (b) hbConfetti(b.x, b.y - 28 * b.s, 45, 1.3); sfx('chime');
+    if (pup.mode === 'sleep') wakeUp(); bark('!!'); pup.vz = 460;
+    setTimeout(show, 750);
+  } else show();
+}
+function closeGift2() { gift2El.classList.remove('open'); }
+gift2El.addEventListener('click', () => { if (performance.now() - (hb.gift2T || 0) > 450) closeGift2(); });
 
 function bunchHit(x, y, t) {
   const a = hbAnchor(); if (!a || hbdStyle() === 'cake') return -1;
@@ -1913,6 +1991,7 @@ function hbdClick(x, y) {                                    // true when the cl
   const t = performance.now() / 1000, st = hbdStyle();
   if (envHit(x, y)) { openNote(); return true; }
   if (presentHit(x, y)) { openGift(); return true; }
+  if (present2Hit(x, y)) { openGift2(); return true; }
   if (st === 'letters') { const li = foilHit(x, y); if (li >= 0) { hb.spin[li] = t; hbConfetti(x, y, 14); sfx('squeak'); return true; } }
   if (st === 'chalk' && easelHit(x, y)) { hearts(x, y, 3, 1.2); bark('♥'); return true; }
   const fi = floaterHit(x, y);
@@ -2554,7 +2633,8 @@ canvas.addEventListener('pointerdown', e => {
   lastDown.t = dbl ? 0 : now; lastDown.x = x; lastDown.y = y;
   if (hiding()) { hideClick(x, y); return; }
   if (hol === HBD && envHit(x, y)) { openNote(); return; }
-  if (hol === HBD && presentHit(x, y)) { openGift(); return; }        // the love letter comes first, even with her sitting on it
+  if (hol === HBD && presentHit(x, y)) { openGift(); return; }
+  if (hol === HBD && present2Hit(x, y)) { openGift2(); return; }        // the love letter comes first, even with her sitting on it
   const onPup = p.mode === 'belly' ? Math.hypot(x - p.x, y - (p.y - 22 * p.s)) < 80 * p.s
               : p.mode === 'sleep' ? Math.hypot(x - p.x, y - (p.y - 25 * p.s)) < 80 * p.s
               : Math.hypot(x - p.x, y - (p.y - 60 * p.s - p.z * p.s)) < 75 * p.s;
@@ -4675,7 +4755,7 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.target === nameEl || e.target === bdayEl) return;
   noteInput();
   if (ARROWS[e.key]) { keys.add(e.key); e.preventDefault(); if (pup.mode === 'sleep') wakeUp(); releaseStay(false); return; }
-  if (e.key === 'Escape') { closeNote(); closeGift(); setHelp(false); setMenu(false); return; }
+  if (e.key === 'Escape') { closeNote(); closeGift(); closeGift2(); setHelp(false); setMenu(false); return; }
   if (e.repeat) return;
   const k = e.key === ' ' ? 'space' : e.key.toLowerCase();
   const act = {
