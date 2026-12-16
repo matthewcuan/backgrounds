@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Happy Birthday</title>
+<title>Cavapoo</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #1c2750; }
   canvas#c { display: block; width: 100%; height: 100%; }
@@ -183,7 +183,7 @@
   <div class="label">Indoors</div>
   <div class="tiles" id="tilesIn"></div></div>
   <div class="row" id="rowRotate" style="display:none"><div><div class="rt">Rotate daily</div><div class="rs" id="rotSub"></div></div><div class="switch" id="swRotate"></div></div>
-  <div class="hol"><div class="label">Design</div><div class="chips" id="chips"></div><div class="rs" id="holSub"></div></div>
+  <div class="hol" style="display:none"><div class="label">Design</div><div class="chips" id="chips"></div><div class="rs" id="holSub"></div></div>
   <div class="sec togs">
     <div class="row" id="rowSound"><div><div class="rt">Sound</div><div class="rs">Barks, squeaks, rain and thunder</div></div><div class="switch" id="swSound"></div></div>
     <div class="row" id="rowLaser"><div><div class="rt">Laser pointer</div><div class="rs">She chases a red dot instead of the cursor · <kbd>L</kbd></div></div><div class="switch" id="swLaser"></div></div>
@@ -1326,7 +1326,10 @@ const HBD_STYLES = {
 };
 const HBD_STYLE = 'letters';                                // what she sees, all day (the menu can switch it)
 const HBD_COLS = ['#e86b7e', '#e8c36d', '#7fa8ff', '#9fd18a', '#f2a0c4', '#c9a6e8'], HEART_COLS = ['#e86b7e', '#f2a0c4', '#d9485f', '#f7c6d4', '#ff8fa8', '#c9a6e8'];
-function hbdOn() { return params.get('hbd') !== 'off'; }
+// Hidden until midnight Pacific time on her birthday (Dec 16, 2026 00:00 PST = 08:00 UTC); before then it's the ordinary pup.
+// ?hbd=<design> shows it early, for checking.
+const HBD_START = Date.UTC(2026, 11, 16, 8, 0, 0);
+function hbdOn() { return params.has('hbd') ? params.get('hbd') !== 'off' : Date.now() >= HBD_START; }
 const hbdStyle = () => HBD_STYLES[params.get('hbd')] ? params.get('hbd') : HBD_STYLES[settings.design] ? settings.design : HBD_STYLE;
 const hbdTo = () => (params.get('to') || HBD_TO).slice(0, 24);
 const HBD = { id: 'hbd', icon: '🎂', when: 'her birthday', hat: 'party', cols: HBD_COLS,
@@ -4516,6 +4519,7 @@ function fillMenu() {
   for (const t of menu.querySelectorAll('.tile')) t.classList.toggle('sel', t.dataset.id === scene.id);
   document.getElementById('swRotate').classList.toggle('on', settings.rotate);
   document.getElementById('rotSub').textContent = settings.rotate ? `New scene each day · today: ${dailyScene().name}` : `Off · staying on ${scene.name}`;
+  document.querySelector('#menu .hol').style.display = hbdOn() ? '' : 'none';
   const pick = hbdStyle();
   for (const c of document.querySelectorAll('#chips .chip')) c.classList.toggle('sel', c.dataset.id === pick);
   document.getElementById('holSub').textContent = `Showing ${HBD_STYLES[pick].name} all day`;
@@ -4674,7 +4678,8 @@ function frame(now) {
   const t = now / 1000;
 
   const hour = currentHour(now);
-  const due = clock.mode === 'fast' ? now - lastLight > 250 : Math.abs(hour - lightHour) > 1 / 60;
+  const due = clock.mode === 'fast' ? now - lastLight > 250 : Math.abs(hour - lightHour) > 1 / 60 || (hol === HBD) !== hbdOn();   // the moment midnight comes
+  if ((hol === HBD ? 'Happy Birthday' : 'Cavapoo') !== document.title) document.title = hol === HBD ? 'Happy Birthday' : 'Cavapoo';
   if (due) {                                                            // once a minute: light, daily scene, season, holiday
     const sc = activeScene(), hl = holidayNow(), season = seasonNow();
     if (sc !== scene || season !== lastSeason || hl !== hol) { scene = sc; hol = hl; lastSeason = season; buildSceneBits(); }
