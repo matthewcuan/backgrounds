@@ -120,6 +120,51 @@
   .help .x:hover { opacity: 1; }
   canvas.hand { cursor: pointer; }
   canvas.laser { cursor: none; }
+  #gift { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(25,12,14,.84); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); z-index: 9;
+          opacity: 0; pointer-events: none; transition: opacity .4s; }
+  #gift.open { opacity: 1; pointer-events: auto; cursor: pointer; }
+  #gift .gwrap { --k: 1; width: 760px; flex: none; transform: scale(var(--k)); text-align: center; }
+  #gift .ghead { font: 46px/1.4 Pacifico, "Brush Script MT", cursive; color: #ffe7a3; text-shadow: 0 3px 0 rgba(0,0,0,.3); opacity: 0; transform: translateY(-14px); transition: .5s .1s; }
+  #gift .gsub { font: 700 30px Caveat, "Segoe Print", cursive; color: #fff3dc; margin-top: -4px; opacity: 0; transition: .5s .3s; }
+  #gift.open .ghead, #gift.open .gsub { opacity: 1; transform: none; }
+  #gift .pair { position: relative; height: 470px; margin-top: 16px; }
+  #gift .slot { position: absolute; filter: drop-shadow(0 16px 22px rgba(0,0,0,.5)); opacity: 0; transition: transform .7s cubic-bezier(.2,1.3,.4,1), opacity .4s; }
+  #gift .s1 { left: 30px; top: 0; transform: translateY(260px) rotate(0) scale(.5); transition-delay: .35s; }
+  #gift .s2 { left: 130px; top: 232px; transform: translateY(160px) rotate(0) scale(.5); transition-delay: .55s; }
+  #gift.open .s1 { opacity: 1; transform: rotate(-5deg); }
+  #gift.open .s2 { opacity: 1; transform: rotate(3deg); }
+  #gift .tk { width: 600px; height: 220px; display: flex; border-radius: 14px; overflow: hidden; color: #f3d98b; text-align: left;
+          background: radial-gradient(circle at 20% 30%, rgba(255,255,255,.07), transparent 40%), repeating-linear-gradient(45deg, rgba(0,0,0,.06) 0 2px, transparent 2px 9px), #7a1426;
+          -webkit-mask: radial-gradient(circle at 488px 0, #0000 13px, #000 13.5px), radial-gradient(circle at 488px 100%, #0000 13px, #000 13.5px);
+          -webkit-mask-composite: source-in; mask-composite: intersect; }
+  #gift .tmain { position: relative; flex: 1; display: flex; padding: 16px 18px; gap: 14px; outline: 2px solid #d9b45a; outline-offset: -8px; }
+  #gift .tmain:after { content: ''; position: absolute; inset: 12px; border: 1px solid rgba(217,180,90,.5); pointer-events: none; }
+  #gift .art { width: 120px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: rgba(0,0,0,.18); }
+  #gift .art svg { height: 176px; }
+  #gift .txt { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  #gift .k { font: 700 12px "Cormorant Garamond", Georgia, serif; letter-spacing: 3.5px; text-transform: uppercase; }
+  #gift .title { font: italic 800 44px/1.02 "Playfair Display", Georgia, serif; margin: 6px 0 4px; color: #ffe7a3; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  #gift .venue { font: 700 17px "Cormorant Garamond", Georgia, serif; letter-spacing: 1.5px; }
+  #gift .info { display: flex; gap: 22px; margin-top: 12px; }
+  #gift .info div { font: 700 11px "Cormorant Garamond", Georgia, serif; letter-spacing: 2px; text-transform: uppercase; opacity: .85; }
+  #gift .info b { display: block; font: 600 17px "Playfair Display", Georgia, serif; letter-spacing: 0; text-transform: none; margin-top: 1px; }
+  #gift .stub { position: relative; width: 112px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #5e0f1d; }
+  #gift .stub:before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; border-left: 2px dashed #d9b45a; opacity: .55; }
+  #gift .adm { writing-mode: vertical-rl; transform: rotate(180deg); font: 800 15px "Playfair Display", Georgia, serif; letter-spacing: 4px; text-transform: uppercase; }
+  #gift .no { font: 700 13px "Cormorant Garamond", Georgia, serif; letter-spacing: 2px; }
+  #gift .hrt { font-size: 18px; }
+  #gift .gx { font: 13px "Segoe UI", sans-serif; color: #fff; opacity: .5; margin-top: 4px; }
+  #note { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(25,15,12,.5); z-index: 9;
+          opacity: 0; pointer-events: none; transition: opacity .35s; }
+  #note.open { opacity: 1; pointer-events: auto; cursor: pointer; }
+  #note .card { position: relative; width: min(500px, 86vw); padding: 34px 34px 22px; box-sizing: border-box; border-radius: 14px; color: #4a3a33; text-align: center;
+          background: #fff8ee; box-shadow: 0 24px 60px rgba(0,0,0,.45); transform: translateY(14px) scale(.94) rotate(-1deg); transition: transform .45s cubic-bezier(.2,1.4,.4,1); }
+  #note.open .card { transform: none; }
+  #note .card:before { content: ''; position: absolute; inset: 10px; border: 2px dashed rgba(232,107,126,.45); border-radius: 9px; pointer-events: none; }
+  #note .nt { font: 34px/1.5 Pacifico, "Brush Script MT", cursive; color: #e86b7e; margin-bottom: 14px; }
+  #note .nb { font: 700 27px/1.25 Caveat, "Segoe Print", cursive; }
+  #note .ns { font: 700 27px/1.2 Caveat, "Segoe Print", cursive; color: #e86b7e; margin-top: 16px; text-align: right; padding-right: 10px; }
+  #note .nx { font: 12px "Segoe UI", sans-serif; opacity: .45; margin-top: 18px; }
 </style>
 </head>
 <body>
@@ -193,6 +238,15 @@
   </div>
   <div class="rs" style="margin-top:10px">Hide and seek: she hides while you count, then click where you think she is. Pick a toy in the menu: ball, frisbee (she catches it in the air), stick or squeaky duck. A thought bubble means she’s telling you what she’d like. Leave her be and she naps; move the mouse to wake her.</div>
 </div>
+<div id="gift"><div class="gwrap"><div class="ghead">Happy birthday, baby girl</div><div class="gsub">We’re going to the ballet ✨</div>
+<div class="pair"><div class="slot s1"><div class="tk"><div class="tmain"><div class="art"><svg viewBox="0 0 60 150" xmlns="http://www.w3.org/2000/svg"><rect x="17" y="4" width="26" height="30" rx="3" fill="#1d1a2b"/><rect x="17" y="27" width="26" height="6" fill="#e8c36d"/><circle cx="30" cy="16" r="3.2" fill="#e8c36d"/><path d="M30 4 q4 -6 1 -4" stroke="#c9384f" stroke-width="3" fill="none"/><rect x="19" y="33" width="22" height="22" rx="4" fill="#f6d2b8"/><circle cx="25" cy="41" r="1.8" fill="#1d1a2b"/><circle cx="35" cy="41" r="1.8" fill="#1d1a2b"/><circle cx="23" cy="46" r="2.4" fill="#f2a0a8" opacity=".7"/><circle cx="37" cy="46" r="2.4" fill="#f2a0a8" opacity=".7"/><path d="M22 47 q4 -3 8 0 q4 -3 8 0 q-4 3 -8 1 q-4 2 -8 -1z" fill="#fff"/><path d="M21 50 q9 14 18 0 z" fill="#fff"/><rect x="26" y="51" width="8" height="3" fill="#1d1a2b"/><path d="M15 62 q15 -8 30 0 l2 42 h-34 z" fill="#c9384f"/><path d="M15 62 l30 42 M45 62 l-30 42" stroke="#fff" stroke-width="3" opacity=".9"/><circle cx="30" cy="70" r="2" fill="#e8c36d"/><circle cx="30" cy="80" r="2" fill="#e8c36d"/><circle cx="30" cy="92" r="2" fill="#e8c36d"/><rect x="13" y="95" width="34" height="5" fill="#1d1a2b"/><rect x="27" y="94" width="6" height="7" fill="#e8c36d"/><ellipse cx="13" cy="63" rx="6" ry="3.4" fill="#e8c36d"/><ellipse cx="47" cy="63" rx="6" ry="3.4" fill="#e8c36d"/><rect x="7" y="64" width="7" height="30" rx="3" fill="#c9384f"/><rect x="46" y="64" width="7" height="30" rx="3" fill="#c9384f"/><circle cx="10.5" cy="96" r="3.4" fill="#f6d2b8"/><circle cx="49.5" cy="96" r="3.4" fill="#f6d2b8"/><rect x="18" y="104" width="10" height="30" fill="#3d5aa8"/><rect x="32" y="104" width="10" height="30" fill="#3d5aa8"/><path d="M16 132 h13 v12 h-15 z M31 132 h13 l2 12 h-15 z" fill="#1d1a2b"/></svg></div><div class="txt">
+    <div class="k">An evening at the ballet</div><div class="title">The Nutcracker</div><div class="venue">Dolby Theatre · Hollywood</div>
+    <div class="info"><div>Date<b>Sat · Dec 19</b></div><div>Curtain<b>7:30 PM</b></div><div>Seat<b>Yours ♥</b></div></div></div></div>
+    <div class="stub"><div class="adm">Admit one</div><div class="no">12 · 19</div><div class="hrt">♥</div></div></div></div><div class="slot s2"><div class="tk"><div class="tmain"><div class="art"><svg viewBox="0 0 60 150" xmlns="http://www.w3.org/2000/svg"><rect x="17" y="4" width="26" height="30" rx="3" fill="#1d1a2b"/><rect x="17" y="27" width="26" height="6" fill="#e8c36d"/><circle cx="30" cy="16" r="3.2" fill="#e8c36d"/><path d="M30 4 q4 -6 1 -4" stroke="#c9384f" stroke-width="3" fill="none"/><rect x="19" y="33" width="22" height="22" rx="4" fill="#f6d2b8"/><circle cx="25" cy="41" r="1.8" fill="#1d1a2b"/><circle cx="35" cy="41" r="1.8" fill="#1d1a2b"/><circle cx="23" cy="46" r="2.4" fill="#f2a0a8" opacity=".7"/><circle cx="37" cy="46" r="2.4" fill="#f2a0a8" opacity=".7"/><path d="M22 47 q4 -3 8 0 q4 -3 8 0 q-4 3 -8 1 q-4 2 -8 -1z" fill="#fff"/><path d="M21 50 q9 14 18 0 z" fill="#fff"/><rect x="26" y="51" width="8" height="3" fill="#1d1a2b"/><path d="M15 62 q15 -8 30 0 l2 42 h-34 z" fill="#c9384f"/><path d="M15 62 l30 42 M45 62 l-30 42" stroke="#fff" stroke-width="3" opacity=".9"/><circle cx="30" cy="70" r="2" fill="#e8c36d"/><circle cx="30" cy="80" r="2" fill="#e8c36d"/><circle cx="30" cy="92" r="2" fill="#e8c36d"/><rect x="13" y="95" width="34" height="5" fill="#1d1a2b"/><rect x="27" y="94" width="6" height="7" fill="#e8c36d"/><ellipse cx="13" cy="63" rx="6" ry="3.4" fill="#e8c36d"/><ellipse cx="47" cy="63" rx="6" ry="3.4" fill="#e8c36d"/><rect x="7" y="64" width="7" height="30" rx="3" fill="#c9384f"/><rect x="46" y="64" width="7" height="30" rx="3" fill="#c9384f"/><circle cx="10.5" cy="96" r="3.4" fill="#f6d2b8"/><circle cx="49.5" cy="96" r="3.4" fill="#f6d2b8"/><rect x="18" y="104" width="10" height="30" fill="#3d5aa8"/><rect x="32" y="104" width="10" height="30" fill="#3d5aa8"/><path d="M16 132 h13 v12 h-15 z M31 132 h13 l2 12 h-15 z" fill="#1d1a2b"/></svg></div><div class="txt">
+    <div class="k">An evening at the ballet</div><div class="title">The Nutcracker</div><div class="venue">Dolby Theatre · Hollywood</div>
+    <div class="info"><div>Date<b>Sat · Dec 19</b></div><div>Curtain<b>7:30 PM</b></div><div>Seat<b>Mine ♥</b></div></div></div></div>
+    <div class="stub"><div class="adm">Admit one</div><div class="no">12 · 19</div><div class="hrt">♥</div></div></div></div></div><div class="gx">click anywhere to close</div></div></div>
+<div id="note"><div class="card"><div class="nt"></div><div class="nb"></div><div class="ns"></div><div class="nx">tap anywhere to close</div></div></div>
 <script>
 // Cavapoo: an original sketch-style puppy follows the mouse through cozy scenes whose
 // light follows the time of day. Hover the top-right corner for the scene menu.
@@ -1253,39 +1307,46 @@ const autoHoliday = (d = new Date()) => HOLIDAYS.find(x => x.active(d)) || null;
 
 // ---------- a birthday surprise: on HBD_DATE the whole background turns into a birthday card ----------
 // Preview it any day with ?hbd=balloons | cake | banner | night (add &to=Name to change who it's for).
-// (the birthday/ background is the real card; here it only shows when asked for)
-const HBD_DATE = '', HBD_TO = 'baby', HBD_STYLE = 'balloons';
-const HBD_STYLES = {
-  balloons: { scene: 'field', name: 'Balloons' },
-  cake: { scene: 'fireplace', name: 'Cake' },
-  banner: { scene: 'seaside', name: 'Banner' },
-  night: { scene: 'hilltop', name: 'Fireworks' },
+// Her birthday: all of Dec 16 (Pacific time) the background is a birthday card. ?hbd=<design> previews a design; ?to=Name changes the name.
+const HBD_TO = 'baby';
+const HBD_NOTE = {                                         // the card in the envelope
+  title: 'Happy birthday baby girl',
+  body: 'I’m so lucky to be by your side. I love you and can’t wait to celebrate a lifetime of birthdays with you <33',
+  sign: 'Love, your bb',
 };
-const HBD_COLS = ['#e86b7e', '#e8c36d', '#7fa8ff', '#9fd18a', '#f2a0c4', '#c9a6e8'];
-function hbdOn(d = new Date()) {
-  if (params.has('hbd')) return params.get('hbd') !== 'off';
-  if (!HBD_DATE) return false;
-  const [m, day] = HBD_DATE.split('-').map(Number);
-  return d.getMonth() + 1 === m && d.getDate() === day;
-}
+const HBD_STYLES = {
+  balloons: { scene: 'field', name: 'Balloons', icon: '🎈' },
+  letters: { scene: 'nook', name: 'Letter balloons', icon: '🔤' },
+  banner: { scene: 'seaside', name: 'Banner plane', icon: '✈️' },
+  chalk: { scene: 'cafe', name: 'Chalkboard', icon: '🖍️' },
+  hearts: { scene: 'balcony', name: 'Hearts', icon: '💕' },
+  cake: { scene: 'fireplace', name: 'Cake', icon: '🎂' },
+  night: { scene: 'hilltop', name: 'Fireworks', icon: '🎆' },
+};
+const HBD_STYLE = 'letters';                                // what she sees, all day (the menu can switch it)
+const HBD_COLS = ['#e86b7e', '#e8c36d', '#7fa8ff', '#9fd18a', '#f2a0c4', '#c9a6e8'], HEART_COLS = ['#e86b7e', '#f2a0c4', '#d9485f', '#f7c6d4', '#ff8fa8', '#c9a6e8'];
+// Hidden until midnight Pacific time on her birthday (Dec 16, 2026 00:00 PST = 08:00 UTC) and gone again at midnight the next night.
+// ?hbd=<design> shows it early, for checking.
+const HBD_START = Date.UTC(2026, 11, 16, 8, 0, 0), HBD_END = Date.UTC(2026, 11, 17, 8, 0, 0);
+function hbdOn() { if (params.has('hbd')) return params.get('hbd') !== 'off'; const n = Date.now(); return n >= HBD_START && n < HBD_END; }
 const hbdStyle = () => HBD_STYLES[params.get('hbd')] ? params.get('hbd') : HBD_STYLE;
 const hbdTo = () => (params.get('to') || HBD_TO).slice(0, 24);
 const HBD = { id: 'hbd', icon: '🎂', when: 'her birthday', hat: 'party', cols: HBD_COLS,
   get name() { return `${hbdTo()}’s birthday`; },
-  get particles() { return hbdStyle() === 'night' ? null : 'confetti'; },
-  deco(g, w, h) { if (hbdStyle() === 'balloons') bunting(g, w, h, HBD_COLS, flag); },
-  sky(g, t) { if (hbdStyle() === 'night') fireworks(g, t, ['255,211,107', '255,160,200', '200,170,255', '160,220,255']); } };
+  get particles() { const st = hbdStyle(); return st === 'night' ? null : st === 'hearts' ? 'hearts' : 'confetti'; },
+  deco(g, w, h) { const st = hbdStyle(); if (st === 'balloons' || st === 'letters') bunting(g, w, h, HBD_COLS, flag); },
+  sky(g, t) { if (hbdStyle() === 'night' || hbdStyle() === 'letters') fireworks(g, t, ['255,211,107', '255,160,200', '200,170,255', '160,220,255']); } };
 
-const hb = { floaters: [], bits: [], lanterns: [], next: 0, cache: null, font: 0, greeted: false, t0: 0,
+const hb = { floaters: [], bits: [], lanterns: [], next: 0, cache: null, font: 0, greeted: false, t0: 0, style: null, spin: [], foilBox: [], chalk: null, opened: false,
              bunch: [], cakeOut: -99, plane0: 0, pops: 0, nextBark: 0 };
 function hbdFonts() {                                       // two web fonts, fetched only when it's her day
   if (hb.font) return;
   hb.font = 1;
   const l = document.createElement('link'); l.rel = 'stylesheet';
-  l.href = 'https://fonts.googleapis.com/css2?family=Pacifico&family=Caveat:wght@700&display=swap';
+  l.href = 'https://fonts.googleapis.com/css2?family=Pacifico&family=Caveat:wght@700&family=Fredoka:wght@700&family=Playfair+Display:ital,wght@0,600;1,800&family=Cormorant+Garamond:wght@700&display=swap';
   document.head.appendChild(l);
   const done = () => { if (hb.font !== 2) { hb.font = 2; hb.cache = null; } };
-  l.onload = () => Promise.all([document.fonts.load('40px Pacifico'), document.fonts.load('700 40px Caveat')]).then(done, done);
+  l.onload = () => Promise.all([document.fonts.load('40px Pacifico'), document.fonts.load('700 40px Caveat'), document.fonts.load('700 40px Fredoka')]).then(done, done);
   l.onerror = done; setTimeout(done, 3000);
 }
 const SCRIPT = '"Pacifico", "Brush Script MT", cursive', HAND = '"Caveat", "Segoe Print", cursive';
@@ -1296,7 +1357,7 @@ function hbdLetters() {
   const st = hbdStyle(), to = hbdTo(), key = [W, H, DPR, st, to, hb.font].join();
   if (hb.cache && hb.cache.key === key) return hb.cache;
   const night = st === 'night', fs = Math.min(W * .1, H * .15), ns = fs * (st === 'cake' ? .8 : .62);
-  const cw = Math.ceil(W), hh = Math.ceil(fs * 1.55), c = mk(cw * DPR, hh * DPR), g = c.getContext('2d');
+  const cw = Math.ceil(W), hh = Math.ceil(fs * 1.75), c = mk(cw * DPR, hh * DPR), g = c.getContext('2d');
   g.scale(DPR, DPR); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
   const y1 = fs * 1.15, head = 'Happy Birthday';
   g.font = `${fs}px ${SCRIPT}`;
@@ -1336,12 +1397,14 @@ function hbdLetters() {
 }
 
 // ---- drawing bits ----
-function hbBalloon(g, x, y, r, col, tilt = 0) {             // y is the balloon's middle; its knot hangs below
+function hbBalloon(g, x, y, r, col, tilt = 0, hrt = false) {  // y is the balloon's middle; its knot hangs below
   g.save(); g.translate(x, y); g.rotate(tilt);
   g.fillStyle = col; g.beginPath(); g.moveTo(0, r * 1.05);
-  g.bezierCurveTo(r * 1.3, r * .55, r * 1.05, -r * 1.2, 0, -r * 1.12); g.bezierCurveTo(-r * 1.05, -r * 1.2, -r * 1.3, r * .55, 0, r * 1.05); g.fill();
+  if (hrt) { g.bezierCurveTo(-r * 1.7, -r * .05, -r * .95, -r * 1.55, 0, -r * .6); g.bezierCurveTo(r * .95, -r * 1.55, r * 1.7, -r * .05, 0, r * 1.05); }
+  else { g.bezierCurveTo(r * 1.3, r * .55, r * 1.05, -r * 1.2, 0, -r * 1.12); g.bezierCurveTo(-r * 1.05, -r * 1.2, -r * 1.3, r * .55, 0, r * 1.05); }
+  g.fill();
   g.strokeStyle = HB_LINE; g.lineWidth = Math.max(1.2, r * .085); g.stroke();
-  g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.ellipse(-r * .38, -r * .45, r * .15, r * .3, .45, 0, TAU); g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.ellipse(-r * (hrt ? .55 : .38), -r * (hrt ? .62 : .45), r * .14, r * (hrt ? .24 : .3), .6, 0, TAU); g.fill();
   g.fillStyle = col; g.beginPath(); g.moveTo(0, r * 1.0); g.lineTo(r * .17, r * 1.25); g.lineTo(-r * .17, r * 1.25); g.closePath(); g.fill(); g.stroke();
   g.restore();
 }
@@ -1368,24 +1431,78 @@ function hbConfetti(x, y, n, spread = 1) {
 function hbAnchor() {
   const [y0, y1] = bandY(), st = hbdStyle();
   if (st === 'balloons') return { x: W * .16, y: lerp(y0, y1, .3) };
+  if (st === 'hearts') return { x: W * .2, y: lerp(y0, y1, .35) };
+  if (st === 'letters') return { x: W * (W < H ? .12 : .9), y: lerp(y0, y1, .22) };
   if (st === 'cake') return { x: W * .27, y: lerp(y0, y1, .42) };
   return null;
 }
 const BUNCH = [[-16, -112, 0], [0, -128, 1], [15, -114, 2], [-6, -96, 3], [9, -92, 4], [-24, -88, 5], [22, -90, 0]];
 function drawBunch(t) {
   const a = hbAnchor(); if (!a) return;
-  const s = depthS(a.y) * 1.1, ky = a.y - 30 * s;
+  const s = depthS(a.y) * 1.1, gs = s * 1.4, ky = a.y - 27 * gs;
   for (let i = 0; i < BUNCH.length; i++) {
     if (hb.bunch[i] > t) continue;                          // let go of; a new one fills in shortly
     const [dx, dy, ci] = BUNCH[i], sw = Math.sin(t * .9 + i * 1.3) * 3 * s;
     const bx = a.x + dx * s + sw, by = a.y + dy * s, r = 11 * s;
     hbString(ctx, bx, by + r * 1.25, a.x, ky, 4 * s, t + i);
-    hbBalloon(ctx, bx, by, r, oc(HBD_COLS[ci]), sw * .02 / s);
+    const hr = hbdStyle() === 'hearts';
+    hbBalloon(ctx, bx, by, r, oc((hr ? HEART_COLS : HBD_COLS)[ci]), sw * .02 / s, hr);
   }
-  hbGift(ctx, a.x, a.y, s * .9, '#7fa8ff', '#f2d27a');
+  if (hbdStyle() === 'hearts') drawPresent(a.x, a.y, gs, '#f7c6d4', '#e86b7e', t); else drawPresent(a.x, a.y, gs, '#7fa8ff', '#f2d27a', t);
 }
+function drawPresent(x, y, s, col, rib, t) {             // the present: its lid pops off to show two tickets
+  const op = hb.giftAt, k = op ? clamp((t - op) / .6, 0, 1) : 0, g = ctx;
+  g.save(); g.translate(x, y); g.scale(s, s); g.lineWidth = 2.2; g.strokeStyle = HB_LINE; g.lineJoin = 'round';
+  g.fillStyle = 'rgba(30,20,15,0.22)'; g.beginPath(); g.ellipse(0, 1, 18, 3.5, 0, 0, TAU); g.fill();
+  if (op) for (let i = 0; i < 2; i++) {                                           // the tickets, peeking out
+    g.save(); g.translate(-4 + i * 8, -20 - 7 * k); g.rotate(-.28 + i * .45);
+    g.fillStyle = '#7a1426'; g.fillRect(-5.5, -13, 11, 15); g.strokeStyle = '#d9b45a'; g.lineWidth = 1.2; g.strokeRect(-5.5, -13, 11, 15);
+    g.beginPath(); g.moveTo(-5.5, -8); g.lineTo(5.5, -8); g.stroke(); g.restore();
+  }
+  g.strokeStyle = HB_LINE; g.lineWidth = 2.2;
+  g.fillStyle = oc(col); g.fillRect(-13, -22, 26, 22); g.strokeRect(-13, -22, 26, 22);
+  g.fillStyle = oc(rib); g.fillRect(-2.5, -22, 5, 22);
+  const lid = () => {
+    g.fillStyle = oc(col); g.fillRect(-15, -5, 30, 6); g.strokeRect(-15, -5, 30, 6);
+    g.fillStyle = oc(rib); g.fillRect(-2.5, -5, 5, 6);
+    g.beginPath(); g.ellipse(-5, -8, 5, 3, -.4, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.ellipse(5, -8, 5, 3, .4, 0, TAU); g.fill(); g.stroke();
+  };
+  g.save();
+  if (!op) { const w = Math.sin(t * 3) * .05 * (Math.sin(t * .7) > .6 ? 1 : 0); g.translate(0, -22); g.rotate(w); }    // a little wiggle now and then
+  else g.translate(lerp(0, 25, k), lerp(-22, 0, k) - Math.sin(k * Math.PI) * 22), g.rotate(lerp(0, .55, k));
+  lid(); g.restore(); g.restore();
+  if (!op) {                                                                       // "open me"
+    const bob = Math.sin(t * 2.2 + 1) * RK * .9, ty = y - 42 * s + bob, fsz = Math.max(18, 8 * s);
+    g.font = `700 ${fsz}px ${HAND}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
+    g.strokeStyle = HB_LINE; g.lineWidth = fsz * .2; g.strokeText('open me', x, ty); g.fillStyle = '#fff8ee'; g.fillText('open me', x, ty);
+    const kk = (Math.sin(t * 3.4) + 1) / 2; g.fillStyle = `rgba(255,240,190,${(.4 + .6 * kk).toFixed(2)})`; star(g, x + 17 * s, y - 30 * s, (1 + kk * 1.2) * s);
+  }
+}
+function presentHit(x, y) {
+  const a = hbAnchor(); if (!a || hbdStyle() === 'cake') return false;
+  const s = depthS(a.y) * 1.1 * 1.4; return Math.abs(x - a.x) < 18 * s && y > a.y - 36 * s && y < a.y + 4 * s;
+}
+const giftEl = document.getElementById('gift');
+function openGift() {
+  const t = performance.now() / 1000, a = hbAnchor();
+  const show = () => {
+    const k = Math.min(1.15, innerWidth * .94 / 760, innerHeight * .92 / 650);
+    giftEl.querySelector('.gwrap').style.setProperty('--k', k);
+    giftEl.querySelector('.gx').textContent = TOUCH ? 'tap anywhere to close' : 'click anywhere to close';
+    giftEl.classList.add('open'); hb.giftT = performance.now();
+  };
+  if (!hb.giftAt) {
+    hb.giftAt = t; const s = depthS(a.y) * 1.54;
+    hbConfetti(a.x, a.y - 30 * s, 60, 1.5); sfx('chime');
+    if (pup.mode === 'sleep') wakeUp(); bark('yay!'); pup.vz = 460;
+    setTimeout(show, 750);
+  } else show();
+}
+function closeGift() { giftEl.classList.remove('open'); }
+giftEl.addEventListener('click', () => { if (performance.now() - (hb.giftT || 0) > 450) closeGift(); });
+
 function bunchHit(x, y, t) {
-  const a = hbAnchor(); if (!a || hbdStyle() !== 'balloons') return -1;
+  const a = hbAnchor(); if (!a || hbdStyle() === 'cake') return -1;
   const s = depthS(a.y) * 1.1;
   for (let i = BUNCH.length - 1; i >= 0; i--) {
     if (hb.bunch[i] > t) continue;
@@ -1501,16 +1618,16 @@ function drawLanterns(t, dt) {
 
 // the free-floating balloons drifting up the sky
 function drawFloaters(t, dt) {
-  const st = hbdStyle(), want = st === 'balloons' ? 7 : st === 'banner' ? 4 : 0;
+  const st = hbdStyle(), want = st === 'balloons' ? 7 : st === 'hearts' ? 8 : st === 'letters' ? 5 : st === 'banner' ? 4 : 0, hr = st === 'hearts';
   if (hb.floaters.filter(f => !f.freed).length < want && t > hb.next) {
     hb.next = t + 1.5 + Math.random() * 2;
-    hb.floaters.push({ x: W * (.05 + Math.random() * .9), y: H + 40 * RK / 3.2 + Math.random() * 30, v: RK * (9 + Math.random() * 7), r: RK * (5 + Math.random() * 3), c: HBD_COLS[Math.floor(Math.random() * 6)], ph: Math.random() * 9 });
+    hb.floaters.push({ x: W * (.05 + Math.random() * .9), y: H + 40 * RK / 3.2 + Math.random() * 30, v: RK * (9 + Math.random() * 7), r: RK * (5 + Math.random() * 3), c: (hr ? HEART_COLS : HBD_COLS)[Math.floor(Math.random() * 6)], ph: Math.random() * 9, hrt: hr });
   }
   for (const f of hb.floaters) {
     f.y -= f.v * dt; f.x += Math.sin(t * .8 + f.ph) * RK * .12;
     const tilt = Math.sin(t * .8 + f.ph) * .12;
     hbString(ctx, f.x, f.y + f.r * 1.25, f.x + Math.sin(t + f.ph) * f.r * .6, f.y + f.r * 4.2, f.r * .4, t + f.ph);
-    hbBalloon(ctx, f.x, f.y, f.r, oc(f.c), tilt);
+    hbBalloon(ctx, f.x, f.y, f.r, oc(f.c), tilt, f.hrt);
   }
   hb.floaters = hb.floaters.filter(f => f.y > -f.r * 5);
 }
@@ -1525,19 +1642,240 @@ function drawBits(dt) {
   ctx.globalAlpha = 1; hb.bits = hb.bits.filter(b => b.age < b.life);
 }
 
+// BABY in rose-gold foil balloons, tied down to little heart weights (letters)
+function headLayout() { const L = hbdLetters(), port = W < H; return { k: port ? 1 : .9, y: H * (port ? .09 : .045), fs: L.fs }; }   // where Happy Birthday sits (letters)
+function foilCache() {
+  const word = hbdTo().toUpperCase().slice(0, 8), n = Math.max(1, word.length);
+  const fs = Math.min(H * .25, W * .8 / (n * .8)), key = [W, H, DPR, word, hb.font].join();
+  if (hb.foil && hb.foil.key === key) return hb.foil;
+  const font = `700 ${fs}px "Fredoka", "Arial Rounded MT Bold", "Segoe UI", sans-serif`, letters = [];
+  const m = mk(1, 1).getContext('2d'); m.font = font;
+  for (const ch of word) {
+    if (ch === ' ') { letters.push(null); continue; }
+    const pad = fs * .1, w = m.measureText(ch).width + pad * 2, h = fs * .86 + pad * 2, by = pad + fs * .78;
+    const c = mk(Math.ceil(w * DPR), Math.ceil(h * DPR)), g = c.getContext('2d');
+    g.scale(DPR, DPR); g.font = font; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
+    g.strokeStyle = '#9c5a4a'; g.lineWidth = fs * .075; g.strokeText(ch, w / 2, by);
+    const gr = g.createLinearGradient(0, by - fs * .75, 0, by);
+    gr.addColorStop(0, '#ffe8dc'); gr.addColorStop(.3, '#f3b6a3'); gr.addColorStop(.52, '#d88a76'); gr.addColorStop(.72, '#f8cfbf'); gr.addColorStop(1, '#c47462');
+    g.fillStyle = gr; g.fillText(ch, w / 2, by);
+    g.globalCompositeOperation = 'source-atop';                                   // a shine across the foil
+    const sh = g.createLinearGradient(0, 0, w, h); sh.addColorStop(.28, 'rgba(255,255,255,0)'); sh.addColorStop(.4, 'rgba(255,255,255,0.6)'); sh.addColorStop(.5, 'rgba(255,255,255,0)');
+    g.fillStyle = sh; g.fillRect(0, 0, w, h);
+    letters.push({ c, w, h });
+  }
+  hb.foil = { key, letters, fs };
+  return hb.foil;
+}
+function drawFoil(t) {
+  const F = foilCache(), n = F.letters.length, gap = F.fs * .04, [y0, y1] = bandY();
+  let total = gap * (n - 1); for (const l of F.letters) total += l ? l.w : F.fs * .35;
+  const hd = headLayout(); let x = W / 2 - total / 2; const baseY = hd.y + hd.fs * hd.k * (W < H ? 1.5 : 1.38), floorY = lerp(y0, y1, .06);
+  if (total + F.fs * 1.2 < W) for (const d of [-1, 1]) {                         // a heart foil each side, when there's room
+    const hx = W / 2 + d * (total / 2 + F.fs * .42), hy = baseY + F.fs * .45 + Math.sin(t * 1.2 + d) * RK * 1.5;
+    hbString(ctx, hx, hy + F.fs * .32, hx + d * RK * 3, floorY, RK * 2, t + d);
+    hbBalloon(ctx, hx, hy, F.fs * .26, oc(d < 0 ? '#f2a0b4' : '#e86b7e'), Math.sin(t * .9 + d) * .08, true);
+  }
+  hb.foilBox = [];
+  F.letters.forEach((l, i) => {
+    if (!l) { x += F.fs * .35 + gap; return; }
+    const cx = x + l.w / 2, y = baseY + Math.sin(t * 1.1 + i * 1.3) * RK * 1.6 + (i % 2 ? RK * 3 : 0), rot = Math.sin(t * .8 + i * 2.1) * .05;
+    const wx = cx + (i - (n - 1) / 2) * RK * 2.5;
+    hbString(ctx, cx, y + l.h * .9, wx, floorY, RK * 2, t + i);
+    heart(ctx, wx, floorY - RK * 1.4, RK * 1.7, oc('#e8c36d'));
+    const sp = t - (hb.spin[i] ?? -9), sx = sp < 1 ? Math.cos(sp * TAU) : 1;
+    ctx.save(); ctx.translate(cx, y + l.h / 2); ctx.rotate(rot); ctx.scale(Math.abs(sx) < .02 ? .02 : sx, 1);
+    ctx.drawImage(l.c, -l.w / 2, -l.h / 2, l.w, l.h); ctx.restore();
+    hb.foilBox[i] = [cx - l.w / 2, y, cx + l.w / 2, y + l.h];
+    x += l.w + gap;
+  });
+}
+function foilHit(x, y) { for (let i = 0; i < hb.foilBox.length; i++) { const b = hb.foilBox[i]; if (b && x > b[0] && x < b[2] && y > b[1] && y < b[3]) return i; } return -1; }
+
+
+// paper streamers curling down from the ceiling, and bright firework bursts across the room (letters)
+function drawStreamers(t) {
+  const n = W < H ? 6 : 11;
+  for (let i = 0; i < n; i++) {
+    const x0 = W * (i + .5) / n + (rand(i * 3) - .5) * W * .04, len = H * (.1 + rand(i * 5) * .12), c = HBD_COLS[i % 6], w = RK * 1.5;
+    ctx.fillStyle = oc(c); ctx.beginPath();
+    const pts = [];
+    for (let k = 0; k <= 16; k++) { const u = k / 16; pts.push([x0 + Math.sin(u * 9 + t * 1.3 + i) * RK * 2.4 * u, u * len]); }
+    for (const [x, y] of pts) ctx.lineTo(x - w / 2, y);
+    for (let k = pts.length - 1; k >= 0; k--) ctx.lineTo(pts[k][0] + w / 2 * Math.cos(k * .9 + t * 1.3 + i), pts[k][1]);
+    ctx.fill();
+  }
+}
+const BURST_COLS = ['232,72,104', '240,170,40', '70,130,250', '90,190,100', '240,110,180', '160,110,230', '255,120,60'];
+function drawBursts(t, dt) {
+  const L = hb.bursts || (hb.bursts = []);
+  if (t > (hb.nextBurst || 0)) {
+    hb.nextBurst = t + .45 + Math.random() * .9;
+    const x = W * (.06 + Math.random() * .88), y = H * (.08 + Math.random() * .42), c = BURST_COLS[Math.floor(Math.random() * BURST_COLS.length)], c2 = BURST_COLS[Math.floor(Math.random() * BURST_COLS.length)];
+    const n = 40 + Math.floor(Math.random() * 16), v = RK * (105 + Math.random() * 45), sp = [];
+    for (let i = 0; i < n; i++) sp.push([i / n * TAU + Math.random() * .12, v * (.8 + Math.random() * .3), c]);
+    for (let i = 0; i < 18; i++) sp.push([i / 18 * TAU + .1, v * .45, c2]);                         // a second, smaller ring
+    L.push({ x, y, t0: t, sp });
+  }
+  const dark = T.env.stars > .3;
+  if (dark) ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+  const pos = (b, a, v, age) => { const e = (1 - Math.exp(-age * 2.8)) / 2.8; return [b.x + Math.cos(a) * v * e, b.y + Math.sin(a) * v * e + 6 * RK * age * age]; };
+  for (const b of L) {
+    const age = t - b.t0, al = Math.min(1, Math.max(0, 1.25 - age / 1.6));
+    if (age < .3) glow(ctx, b.x, b.y, RK * 16 * (1 - age / .3), `rgba(255,240,200,${dark ? .6 : .5})`);
+    ctx.lineWidth = Math.max(2.4, RK * 1.05);
+    for (const [a, v, c] of b.sp) {
+      const [x0, y0] = pos(b, a, v, Math.max(0, age - .22)), [x1, y1] = pos(b, a, v, age);
+      ctx.strokeStyle = `rgba(${c},${al.toFixed(3)})`; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      if (age > .5 && Math.sin(age * 30 + a * 7) > .3) { ctx.fillStyle = `rgba(255,250,230,${(al * .9).toFixed(3)})`; ctx.fillRect(x1 - 1.5, y1 - 1.5, 3, 3); }   // crackle
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  hb.bursts = L.filter(b => t - b.t0 < 2);
+}
+
+// fairy lights strung across the café (chalk)
+function drawFairyLights(t) {
+  const cols = ['255,211,107', '255,159,178', '159,208,255', '184,240,160'];
+  for (let s = 0; s < 2; s++) {
+    const x0 = s * W / 2, x1 = (s + 1) * W / 2, y = u => H * .03 + Math.sin(Math.PI * u) * H * .06;
+    ctx.strokeStyle = 'rgba(50,40,35,0.8)'; ctx.lineWidth = Math.max(1, RK * .3); ctx.beginPath();
+    for (let i = 0; i <= 24; i++) ctx[i ? 'lineTo' : 'moveTo'](lerp(x0, x1, i / 24), y(i / 24)); ctx.stroke();
+    for (let i = 1; i < 12; i++) {
+      const u = i / 12, bx = lerp(x0, x1, u), by = y(u) + RK * 1.4, c = cols[(i + s) % 4], a = .65 + .35 * Math.sin(t * 2.2 + i * 1.7 + s * 3);
+      ctx.globalCompositeOperation = 'lighter'; glow(ctx, bx, by, RK * 5, `rgba(${c},${(.35 * a).toFixed(3)})`); ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = `rgba(${c},${(.6 + .4 * a).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(bx, by, RK * .9, RK * 1.3, 0, 0, TAU); ctx.fill();
+    }
+  }
+}
+
+// a chalkboard sign on an easel, with a cupcake on its ledge (chalk)
+function easelGeom() { const [y0, y1] = bandY(); return { x: W * .3, y: lerp(y0, y1, .3) }; }
+function chalkBoard() {
+  const bw = Math.min(W * .25, H * .42), bh = bw * 1.2, key = [W, H, DPR, hbdTo(), hb.font].join();
+  if (hb.chalk && hb.chalk.key === key) return hb.chalk;
+  const c = mk(Math.ceil(bw * DPR), Math.ceil(bh * DPR)), g = c.getContext('2d'), fr = bw * .055;
+  g.scale(DPR, DPR);
+  g.fillStyle = '#9a6b45'; g.fillRect(0, 0, bw, bh); g.strokeStyle = HB_LINE; g.lineWidth = 2.4; g.strokeRect(1.2, 1.2, bw - 2.4, bh - 2.4);
+  g.fillStyle = '#2e3833'; g.fillRect(fr, fr, bw - fr * 2, bh - fr * 2); g.lineWidth = 1.6; g.strokeRect(fr, fr, bw - fr * 2, bh - fr * 2);
+  g.lineCap = 'round';
+  for (let i = 0; i < 40; i++) {                                                  // old smudges
+    g.strokeStyle = `rgba(255,255,255,${(.015 + rand(i) * .03).toFixed(3)})`; g.lineWidth = bw * (.02 + rand(i * 3) * .05);
+    const x = fr + rand(i * 5) * (bw - fr * 2), y = fr + rand(i * 7) * (bh - fr * 2); g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rand(i * 9) - .5) * bw * .3, y + (rand(i * 11) - .5) * bw * .1); g.stroke();
+  }
+  const w = mk(c.width, c.height), q = w.getContext('2d'), cx = bw / 2, f1 = bw * .2, to = hbdTo();
+  q.scale(DPR, DPR); q.textAlign = 'center'; q.textBaseline = 'alphabetic'; q.lineCap = 'round';
+  q.fillStyle = 'rgba(250,248,240,0.94)'; q.font = `700 ${f1}px ${HAND}`;
+  q.fillText('Happy', cx, fr + f1 * 1.1); q.fillText('Birthday', cx, fr + f1 * 2.05);
+  q.fillStyle = '#f6a9c2'; q.font = `700 ${f1 * 1.3}px ${HAND}`; const tw = q.measureText(to).width;
+  q.fillText(to, cx - f1 * .18, fr + f1 * 3.35); heart(q, cx - f1 * .18 + tw / 2 + f1 * .3, fr + f1 * 2.85, f1 * .22, '#f6a9c2');
+  q.strokeStyle = 'rgba(250,248,240,0.8)'; q.lineWidth = f1 * .055; q.beginPath();
+  for (let k = 0; k <= 24; k++) q[k ? 'lineTo' : 'moveTo'](cx - bw * .28 + k / 24 * bw * .56, fr + f1 * 3.7 + Math.sin(k * 1.4) * f1 * .06); q.stroke();
+  q.fillStyle = '#f7e39a'; for (const [u, v, r] of [[.15, .12, .05], [.85, .1, .04], [.13, .58, .035], [.87, .6, .045]]) star(q, bw * u, bh * v, bw * r);
+  const by = bh - fr - f1 * .5;                                                   // a little cake doodle
+  q.strokeStyle = 'rgba(250,248,240,0.85)'; q.lineWidth = f1 * .05;
+  q.strokeRect(cx - f1 * .55, by - f1 * .36, f1 * 1.1, f1 * .36); q.strokeRect(cx - f1 * .38, by - f1 * .64, f1 * .76, f1 * .28);
+  q.beginPath(); for (let k = 0; k <= 8; k++) q.lineTo(cx - f1 * .55 + k / 8 * f1 * 1.1, by - f1 * .36 + (k % 2 ? f1 * .1 : 0)); q.stroke();
+  for (const d of [-.2, 0, .2]) { q.beginPath(); q.moveTo(cx + d * f1, by - f1 * .64); q.lineTo(cx + d * f1, by - f1 * .82); q.stroke(); q.fillStyle = '#f7d36b'; q.beginPath(); q.ellipse(cx + d * f1, by - f1 * .9, f1 * .04, f1 * .07, 0, 0, TAU); q.fill(); }
+  q.globalCompositeOperation = 'destination-out';                                 // chalk is never solid
+  for (let i = 0; i < bw * bh / 60; i++) { q.fillStyle = `rgba(0,0,0,${(.2 + Math.random() * .5).toFixed(2)})`; q.fillRect(Math.random() * bw, Math.random() * bh, 1, 1); }
+  g.drawImage(w, 0, 0, bw, bh);
+  hb.chalk = { key, c, bw, bh };
+  return hb.chalk;
+}
+function cupcake(g, x, y, k, t) {                            // sitting on (x, y), k = size
+  g.save(); g.translate(x, y); g.scale(k, k); g.lineJoin = 'round'; g.strokeStyle = HB_LINE; g.lineWidth = 1.6;
+  g.fillStyle = oc('#f2a9be'); g.beginPath(); g.moveTo(-7, -11); g.lineTo(7, -11); g.lineTo(5, 0); g.lineTo(-5, 0); g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 1; g.beginPath(); for (const d of [-3, 0, 3]) { g.moveTo(d * 1.15, -11); g.lineTo(d * .85, 0); } g.stroke();
+  g.strokeStyle = HB_LINE; g.lineWidth = 1.6; g.fillStyle = oc('#fff3e6');
+  g.beginPath(); g.ellipse(0, -13, 8.5, 4.5, 0, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.ellipse(0, -17, 5.5, 3.6, 0, 0, TAU); g.fill(); g.stroke();
+  g.fillStyle = oc('#9fd0ff'); g.fillRect(-.9, -28, 1.8, 8); g.strokeRect(-.9, -28, 1.8, 8);
+  const f = 1 + Math.sin(t * 17) * .12;
+  g.globalCompositeOperation = 'lighter'; glow(g, 0, -31, 8, 'rgba(255,190,90,0.4)'); g.globalCompositeOperation = 'source-over';
+  g.fillStyle = '#ffcf5a'; g.beginPath(); g.moveTo(0, -28 - 6 * f); g.quadraticCurveTo(2.6, -30, 0, -28); g.quadraticCurveTo(-2.6, -30, 0, -28 - 6 * f); g.fill();
+  g.restore();
+}
+function easelBoard() { const { x, y } = easelGeom(), B = chalkBoard(), top = y - B.bh * 1.16; return { x, y, B, top }; }
+function drawEasel(t) {
+  const { x, y, B, top } = easelBoard();
+  ctx.fillStyle = 'rgba(30,20,15,0.22)'; ctx.beginPath(); ctx.ellipse(x, y, B.bw * .55, B.bw * .06, 0, 0, TAU); ctx.fill();
+  ctx.lineCap = 'round';
+  for (const [w, c] of [[B.bw * .06, HB_LINE], [B.bw * .035, oc('#8a5d3c')]]) {
+    ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath();
+    ctx.moveTo(x - B.bw * .36, top + B.bh * .4); ctx.lineTo(x - B.bw * .47, y); ctx.moveTo(x + B.bw * .36, top + B.bh * .4); ctx.lineTo(x + B.bw * .47, y); ctx.stroke();
+  }
+  ctx.drawImage(B.c, x - B.bw / 2, top, B.bw, B.bh);
+  ctx.fillStyle = oc('#8a5d3c'); ctx.strokeStyle = HB_LINE; ctx.lineWidth = 2;
+  ctx.fillRect(x - B.bw * .5, top + B.bh - 2, B.bw, B.bw * .045); ctx.strokeRect(x - B.bw * .5, top + B.bh - 2, B.bw, B.bw * .045);
+  cupcake(ctx, x + B.bw * .33, top + B.bh - 2, B.bw / 95, t);
+}
+function easelHit(x, y) { const { x: ex, B, top } = easelBoard(); return Math.abs(x - ex) < B.bw / 2 && y > top && y < top + B.bh; }
+
+// a love letter lying on the floor; click it to read the card
+function envGeom() { const [y0, y1] = bandY(), st = hbdStyle(); return { x: W * (W < H ? .82 : st === 'night' ? .58 : .64), y: lerp(y0, y1, W < H ? .75 : .62) }; }
+function drawEnvelope(t) {
+  const { x, y } = envGeom(), s = depthS(y) * 1.25, w = 30, h = 19;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.rotate(-.06); ctx.lineJoin = 'round'; ctx.strokeStyle = HB_LINE; ctx.lineWidth = 1.8;
+  ctx.fillStyle = 'rgba(30,20,15,0.2)'; ctx.beginPath(); ctx.ellipse(0, 1, 20, 3.5, 0, 0, TAU); ctx.fill();
+  if (hb.opened) {                                                                // flap up, the card peeking out
+    ctx.fillStyle = oc('#f3e1cc'); ctx.beginPath(); ctx.moveTo(-w / 2, -h); ctx.lineTo(0, -h * 1.55); ctx.lineTo(w / 2, -h); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = oc('#ffffff'); ctx.fillRect(-w * .38, -h * 1.3, w * .76, h * .7); ctx.strokeRect(-w * .38, -h * 1.3, w * .76, h * .7);
+    heart(ctx, 0, -h * 1.12, 2.4, '#e86b7e');
+  }
+  ctx.fillStyle = oc('#fff4e6'); ctx.fillRect(-w / 2, -h, w, h); ctx.strokeRect(-w / 2, -h, w, h);
+  ctx.strokeStyle = 'rgba(74,58,51,0.45)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-w / 2, 0); ctx.lineTo(-w * .08, -h * .5); ctx.moveTo(w / 2, 0); ctx.lineTo(w * .08, -h * .5); ctx.stroke();
+  if (!hb.opened) {
+    ctx.fillStyle = oc('#f6e6d2'); ctx.strokeStyle = HB_LINE; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(-w / 2, -h); ctx.lineTo(0, -h * .38); ctx.lineTo(w / 2, -h); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#c9384f'; ctx.beginPath(); ctx.arc(0, -h * .42, 3.6, 0, TAU); ctx.fill(); heart(ctx, 0, -h * .47, 1.8, '#f6a9c2');
+  }
+  ctx.restore();
+  if (!hb.opened) {                                                               // a little tag so she knows to click it
+    const bob = Math.sin(t * 2.2) * RK * .9, ty = y - 38 * s + bob, fsz = Math.max(19, 12 * s);
+    ctx.font = `700 ${fsz}px ${HAND}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = HB_LINE; ctx.lineWidth = fsz * .2; ctx.strokeText('for you', x - fsz * .3, ty); ctx.fillStyle = '#fff8ee'; ctx.fillText('for you', x - fsz * .3, ty);
+    const tw = ctx.measureText('for you').width; heart(ctx, x - fsz * .3 + tw / 2 + fsz * .45, ty - fsz * .42, fsz * .2, '#e86b7e');
+    const k = (Math.sin(t * 3.1) + 1) / 2; ctx.fillStyle = `rgba(255,240,190,${(.4 + .6 * k).toFixed(2)})`; star(ctx, x + 19 * s, y - 24 * s, (1.2 + k * 1.4) * s);
+  }
+}
+function envHit(x, y) { const e = envGeom(), s = depthS(e.y) * 1.25; return Math.abs(x - e.x) < 22 * s && y > e.y - 44 * s && y < e.y + 6 * s; }
+const noteEl = document.getElementById('note');
+function openNote() {
+  noteEl.querySelector('.nt').textContent = HBD_NOTE.title;
+  noteEl.querySelector('.nb').textContent = HBD_NOTE.body;
+  noteEl.querySelector('.ns').textContent = HBD_NOTE.sign;
+  noteEl.querySelector('.nx').textContent = TOUCH ? 'tap anywhere to close' : 'click anywhere to close';
+  noteEl.classList.add('open'); hb.noteT = performance.now();
+  if (!hb.opened) { hb.opened = true; const e = envGeom(); hbConfetti(e.x, e.y - 20, 40, 1.3); sfx('chime'); }
+  if (pup.mode === 'sleep') wakeUp();
+  hearts(pup.x, pup.y - 125 * pup.s, 4, pup.s / 1.9 * 1.4);
+}
+function closeNote() { noteEl.classList.remove('open'); }
+noteEl.addEventListener('click', () => { if (performance.now() - (hb.noteT || 0) > 450) closeNote(); });   // not the tap that opened it
+
 // ---- hooks the frame calls ----
 function hbdBack(t, dt) {                                    // behind everything on the ground
   if (hol !== HBD) return;
   hbdFonts();
   const st = hbdStyle();
   if (!hb.t0) { hb.t0 = t; hb.plane0 = t - 2; hb.nextBark = t + 150; }
+  if (hb.style !== st) {                                   // a new design (Auto moves through the day)
+    if (hb.style) { hb.t0 = t; hb.floaters = []; hb.lanterns = []; hb.bunch = []; hb.plane0 = t - 2; hb.cakeOut = -99; hb.spin = []; }
+    hb.style = st; hb.cache = null; hb.chalk = null;
+  }
+  if (st === 'chalk') drawFairyLights(t);
   if (st === 'night') drawLanterns(t, dt);
   if (st === 'cake') drawLetterFlags(t);
+  if (st === 'letters') { drawStreamers(t); drawBursts(t, dt); }
+  if (st === 'letters' && hb.font === 2) drawFoil(t);
   if (hb.font === 2 && st !== 'banner') {
     const L = hbdLetters(), bob = Math.sin(t * 1.1) * RK * .6, fade = clamp((t - hb.t0) / .8, 0, 1);
     const fr = st === 'night' ? clamp((t - hb.t0 - .8) / 3.2, 0, 1) : 1;              // night: written out like a sparkler
     ctx.globalAlpha = fade;
     if (st === 'cake') ctx.drawImage(L.nc, W * .16, H * .2 + bob, L.w, L.nh);              // the flags say the rest
+    else if (st === 'chalk') {}                                                               // the chalkboard says it all
+    else if (st === 'letters') { const { k, y } = headLayout(); ctx.drawImage(L.c, 0, 0, L.c.width, L.c.height, W * (1 - k) / 2, y + bob, L.w * k, L.h * k); }
     else {
       const ty = H * .08 + bob, sw = L.w * (st === 'night' ? .12 + .76 * fr : 1);
       ctx.drawImage(L.c, 0, 0, sw * DPR, L.c.height, 0, ty, sw, L.h);
@@ -1563,18 +1901,25 @@ function hbdFront(t, dt) {                                   // confetti on top 
 }
 function hbdActors(list, t) {
   if (hol !== HBD) return;
+  const e = envGeom(); list.push({ y: e.y, draw: () => drawEnvelope(t) });
+  if (hbdStyle() === 'chalk') { const c = easelGeom(); list.push({ y: c.y, draw: () => drawEasel(t) }); }
   const a = hbAnchor(); if (!a) return;
   list.push({ y: a.y, draw: () => hbdStyle() === 'cake' ? drawCake(t) : drawBunch(t) });
 }
 function hbdClick(x, y) {                                    // true when the click was for the party
   if (hol !== HBD) return false;
   const t = performance.now() / 1000, st = hbdStyle();
+  if (envHit(x, y)) { openNote(); return true; }
+  if (presentHit(x, y)) { openGift(); return true; }
+  if (st === 'letters') { const li = foilHit(x, y); if (li >= 0) { hb.spin[li] = t; hbConfetti(x, y, 14); sfx('squeak'); return true; } }
+  if (st === 'chalk' && easelHit(x, y)) { hearts(x, y, 3, 1.2); bark('♥'); return true; }
   const fi = floaterHit(x, y);
   if (fi >= 0) { const f = hb.floaters.splice(fi, 1)[0]; hbConfetti(f.x, f.y, 22); sfx('pop'); if (++hb.pops % 10 === 0) toast(`${hb.pops} balloons popped 🎈`, 1600); return true; }
   const bi = bunchHit(x, y, t);
   if (bi >= 0) {                                            // let one go: it floats away, and another is tied on a bit later
     const a = hbAnchor(), s = depthS(a.y) * 1.1, [dx, dy, ci] = BUNCH[bi];
-    hb.bunch[bi] = t + 12; hb.floaters.push({ x: a.x + dx * s, y: a.y + dy * s, v: RK * 16, r: 11 * s, c: HBD_COLS[ci], ph: Math.random() * 9, freed: 1 });
+    const hr = st === 'hearts';
+    hb.bunch[bi] = t + 12; hb.floaters.push({ x: a.x + dx * s, y: a.y + dy * s, v: RK * 16, r: 11 * s, c: (hr ? HEART_COLS : HBD_COLS)[ci], ph: Math.random() * 9, freed: 1, hrt: hr });
     sfx('whoosh'); return true;
   }
   if (cakeHit(x, y)) {
@@ -2206,6 +2551,8 @@ canvas.addEventListener('pointerdown', e => {
   const dbl = now - lastDown.t < 380 && Math.hypot(x - lastDown.x, y - lastDown.y) < 40;
   lastDown.t = dbl ? 0 : now; lastDown.x = x; lastDown.y = y;
   if (hiding()) { hideClick(x, y); return; }
+  if (hol === HBD && envHit(x, y)) { openNote(); return; }
+  if (hol === HBD && presentHit(x, y)) { openGift(); return; }        // the love letter comes first, even with her sitting on it
   const onPup = p.mode === 'belly' ? Math.hypot(x - p.x, y - (p.y - 22 * p.s)) < 80 * p.s
               : p.mode === 'sleep' ? Math.hypot(x - p.x, y - (p.y - 25 * p.s)) < 80 * p.s
               : Math.hypot(x - p.x, y - (p.y - 60 * p.s - p.z * p.s)) < 75 * p.s;
@@ -4212,8 +4559,8 @@ function fillMenu() {
     c.classList.toggle('now', !!auto && c.dataset.id === auto.id);
   }
   const showing = hol ? `${hol.name} (${hol.when})` : 'no holiday';
-  document.getElementById('holSub').textContent = pick === 'auto'
-    ? `Follows the calendar · now: ${showing}`
+  document.getElementById('holSub').textContent = hol === HBD ? 'Her birthday · all day today'
+    : pick === 'auto' ? `Follows the calendar · now: ${showing}`
     : `Showing ${showing} · back to Auto when the next holiday starts`;
   // sandbox bits
   if (document.activeElement !== nameEl) nameEl.value = petName();
@@ -4319,7 +4666,7 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.target === nameEl || e.target === bdayEl) return;
   noteInput();
   if (ARROWS[e.key]) { keys.add(e.key); e.preventDefault(); if (pup.mode === 'sleep') wakeUp(); releaseStay(false); return; }
-  if (e.key === 'Escape') { setHelp(false); setMenu(false); return; }
+  if (e.key === 'Escape') { closeNote(); closeGift(); setHelp(false); setMenu(false); return; }
   if (e.repeat) return;
   const k = e.key === ' ' ? 'space' : e.key.toLowerCase();
   const act = {
@@ -4370,7 +4717,8 @@ function frame(now) {
   const t = now / 1000;
 
   const hour = currentHour(now);
-  const due = clock.mode === 'fast' ? now - lastLight > 250 : Math.abs(hour - lightHour) > 1 / 60;
+  const due = clock.mode === 'fast' ? now - lastLight > 250 : Math.abs(hour - lightHour) > 1 / 60 || (hol === HBD) !== hbdOn();   // the moment midnight comes
+  if ((hol === HBD ? 'Happy Birthday' : 'Cavapoo Sandbox') !== document.title) document.title = hol === HBD ? 'Happy Birthday' : 'Cavapoo Sandbox';
   if (due) {                                                            // once a minute: light, daily scene, season, holiday
     const sc = activeScene(), hl = holidayNow(), season = seasonNow();
     if (sc !== scene || season !== lastSeason || hl !== hol) { scene = sc; hol = hl; lastSeason = season; buildSceneBits(); }
