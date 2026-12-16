@@ -171,6 +171,7 @@
 <canvas id="c"></canvas>
 <div id="menu">
   <div class="mhead"><input id="pname" maxlength="16" spellcheck="false" title="Rename her"><span class="time" id="mtime"></span><span class="mx" id="menuX" title="Close (Esc)">×</span></div>
+  <div class="row" id="rowHbd" style="display:none;margin:2px 0 10px"><div><div class="rt">Birthday card 🎂</div><div class="rs" id="hbdSub"></div></div><div class="switch" id="swHbd"></div></div>
   <div class="label">Play</div>
   <div class="btns" id="btns"></div>
   <div class="trow" style="margin-top:8px"><span class="rs" style="flex:none">Toy</span><div class="chips" id="toys"></div></div>
@@ -1325,10 +1326,11 @@ const HBD_STYLES = {
 };
 const HBD_STYLE = 'letters';                                // what she sees, all day (the menu can switch it)
 const HBD_COLS = ['#e86b7e', '#e8c36d', '#7fa8ff', '#9fd18a', '#f2a0c4', '#c9a6e8'], HEART_COLS = ['#e86b7e', '#f2a0c4', '#d9485f', '#f7c6d4', '#ff8fa8', '#c9a6e8'];
-// Hidden until midnight Pacific time on her birthday (Dec 16, 2026 00:00 PST = 08:00 UTC) and gone again at midnight the next night.
-// ?hbd=<design> shows it early, for checking.
-const HBD_START = Date.UTC(2026, 11, 16, 8, 0, 0), HBD_END = Date.UTC(2026, 11, 17, 8, 0, 0);
-function hbdOn() { if (params.has('hbd')) return params.get('hbd') !== 'off'; const n = Date.now(); return n >= HBD_START && n < HBD_END; }
+// Hidden until midnight Pacific time on her birthday (Dec 16, 2026 00:00 PST = 08:00 UTC); it stays up for a week, through Dec 22,
+// and the menu's "Birthday card" switch turns it off and on. ?hbd=<design> shows it early, for checking.
+const HBD_START = Date.UTC(2026, 11, 16, 8, 0, 0), HBD_END = Date.UTC(2026, 11, 23, 8, 0, 0);
+const hbdWeek = () => { const n = Date.now(); return n >= HBD_START && n < HBD_END; };
+function hbdOn() { if (params.has('hbd')) return params.get('hbd') !== 'off'; return hbdWeek() && !settings.hbdOff; }
 const hbdStyle = () => HBD_STYLES[params.get('hbd')] ? params.get('hbd') : HBD_STYLE;
 const hbdTo = () => (params.get('to') || HBD_TO).slice(0, 24);
 const HBD = { id: 'hbd', icon: '🎂', when: 'her birthday', hat: 'party', cols: HBD_COLS,
@@ -4551,6 +4553,9 @@ function fillMenu() {
     }
   }
   for (const t of menu.querySelectorAll('.tile')) t.classList.toggle('sel', t.dataset.id === scene.id);
+  document.getElementById('rowHbd').style.display = hbdWeek() || params.has('hbd') ? '' : 'none';
+  document.getElementById('swHbd').classList.toggle('on', hbdOn());
+  document.getElementById('hbdSub').textContent = hbdOn() ? 'On through Dec 22 · balloons, letter and present' : 'Off · the regular scenes are back';
   document.getElementById('swRotate').classList.toggle('on', settings.rotate);
   document.getElementById('rotSub').textContent = settings.rotate ? `New scene each day · today: ${dailyScene().name}` : `Off · staying on ${scene.name}`;
   const auto = autoHoliday(), pick = settings.holiday;
@@ -4559,7 +4564,7 @@ function fillMenu() {
     c.classList.toggle('now', !!auto && c.dataset.id === auto.id);
   }
   const showing = hol ? `${hol.name} (${hol.when})` : 'no holiday';
-  document.getElementById('holSub').textContent = hol === HBD ? 'Her birthday · all day today'
+  document.getElementById('holSub').textContent = hol === HBD ? 'Her birthday week 🎂'
     : pick === 'auto' ? `Follows the calendar · now: ${showing}`
     : `Showing ${showing} · back to Auto when the next holiday starts`;
   // sandbox bits
@@ -4595,6 +4600,10 @@ function fillMenu() {
   document.getElementById('swSurprise').classList.toggle('on', surprises());
   fillStats();
 }
+document.getElementById('rowHbd').addEventListener('click', () => {
+  const on = !hbdOn(); params.delete('hbd'); settings.hbdOff = !on;
+  save(); lightHour = -1; setTimeout(fillMenu, 60);                   // the frame loop swaps the scene over
+});
 document.getElementById('rowRotate').addEventListener('click', () => {
   params.delete('scene');
   settings.rotate = !settings.rotate; if (!settings.rotate) settings.scene = scene.id;
