@@ -1349,7 +1349,13 @@ const HBD_COLS = ['#e86b7e', '#e8c36d', '#7fa8ff', '#9fd18a', '#f2a0c4', '#c9a6e
 // and the menu's "Birthday card" switch turns it off and on. ?hbd=<design> shows it early, for checking.
 const HBD_START = Date.UTC(2026, 11, 16, 8, 0, 0), HBD_END = Date.UTC(2026, 11, 23, 8, 0, 0);
 const hbdWeek = () => { const n = Date.now(); return n >= HBD_START && n < HBD_END; };
-function hbdOn() { if (params.has('hbd')) return params.get('hbd') !== 'off'; return hbdWeek() && !settings.hbdOff; }
+const hbdSince = () => Date.now() >= HBD_START;              // from her birthday on, the switch stays in the menu for good
+function hbdOn() {
+  if (params.has('hbd')) return params.get('hbd') !== 'off';
+  if (!hbdSince()) return false;
+  if (typeof settings.hbdPick === 'boolean') return settings.hbdPick;   // her own choice wins
+  return hbdWeek() && !settings.hbdOff;                                  // otherwise: on for the week, then off
+}
 const hbdStyle = () => HBD_STYLES[params.get('hbd')] ? params.get('hbd') : HBD_STYLE;
 const hbdTo = () => (params.get('to') || HBD_TO).slice(0, 24);
 const HBD = { id: 'hbd', icon: '🎂', when: 'her birthday', hat: 'party', cols: HBD_COLS,
@@ -4633,9 +4639,9 @@ function fillMenu() {
     }
   }
   for (const t of menu.querySelectorAll('.tile')) t.classList.toggle('sel', t.dataset.id === scene.id);
-  document.getElementById('rowHbd').style.display = hbdWeek() || params.has('hbd') ? '' : 'none';
+  document.getElementById('rowHbd').style.display = hbdSince() || params.has('hbd') ? '' : 'none';
   document.getElementById('swHbd').classList.toggle('on', hbdOn());
-  document.getElementById('hbdSub').textContent = hbdOn() ? 'On through Dec 22 · balloons, letter and present' : 'Off · the regular scenes are back';
+  document.getElementById('hbdSub').textContent = hbdOn() ? (hbdWeek() && typeof settings.hbdPick !== 'boolean' ? 'On through Dec 22 · ' : 'On · ') + 'balloons, letter and presents' : (hbdWeek() ? 'Off · the regular scenes are back' : 'Off · turn it on any time to see it again');
   document.getElementById('swRotate').classList.toggle('on', settings.rotate);
   document.getElementById('rotSub').textContent = settings.rotate ? `New scene each day · today: ${dailyScene().name}` : `Off · staying on ${scene.name}`;
   const auto = autoHoliday(), pick = settings.holiday;
@@ -4644,7 +4650,7 @@ function fillMenu() {
     c.classList.toggle('now', !!auto && c.dataset.id === auto.id);
   }
   const showing = hol ? `${hol.name} (${hol.when})` : 'no holiday';
-  document.getElementById('holSub').textContent = hol === HBD ? 'Her birthday week 🎂'
+  document.getElementById('holSub').textContent = hol === HBD ? (hbdWeek() ? 'Her birthday week 🎂' : 'Birthday card 🎂')
     : pick === 'auto' ? `Follows the calendar · now: ${showing}`
     : `Showing ${showing} · back to Auto when the next holiday starts`;
   // sandbox bits
@@ -4681,7 +4687,7 @@ function fillMenu() {
   fillStats();
 }
 document.getElementById('rowHbd').addEventListener('click', () => {
-  const on = !hbdOn(); params.delete('hbd'); settings.hbdOff = !on;
+  const on = !hbdOn(); params.delete('hbd'); settings.hbdPick = on; delete settings.hbdOff;
   save(); lightHour = -1; setTimeout(fillMenu, 60);                   // the frame loop swaps the scene over
 });
 document.getElementById('rowRotate').addEventListener('click', () => {
